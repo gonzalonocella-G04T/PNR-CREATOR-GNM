@@ -100,7 +100,7 @@
       prepare(r); renderAll();
     }).catch(function (e) {
       var m = e.message === 'scan' ? 'El PDF no tiene texto seleccionable (parece una imagen escaneada). Por ahora no se puede leer.'
-        : e.message === 'formato' ? 'No se reconoció el documento. Se leen boletos o itinerarios de Amadeus (CheckMyTrip), Sabre, GWC y SPRK.'
+        : e.message === 'formato' ? 'No se reconoció el documento. Se leen boletos o itinerarios de Amadeus (CheckMyTrip), Sabre, GWC, SPRK y LATAM NDC.'
         : e.message === 'vuelos' ? 'Se reconoció el documento pero no se encontraron vuelos.'
         : 'No se pudo leer el PDF (' + e.message + ').';
       showErr(m);
@@ -114,9 +114,23 @@
     st.r = r; st.sel = {}; st.photos = []; st.lib = ''; st.greet = ''; st.bag = ''; st.bagOpt = '';
     r.pax.forEach(function (p) { st.sel[p.name] = true; p.edit = p.display; p.tk = p.tickets.join(', '); });
     r.segs.forEach(function (s) { if (s.cabin == null) s.cabin = ''; });
+    if (r.groups) { r.allSegs = r.segs.slice(); pickGroup(0, true); }
     st.dest = guessDest(r); st.destAuto = st.dest; st.destCode = guessDestCode(r); st.stamp = ''; st.oj = openJaw(r); if (st.oj) { st.dest = st.oj.map(function (c) { return city(c).toUpperCase(); }).join(' / '); st.destAuto = st.dest; }
     st.mode = r.pax.length > 1 ? 'joint' : 'joint';
   }
+  /* Itinerarios distintos en un mismo PDF (r.groups, hoy solo GWC): se muestran solo los vuelos de los pasajeros
+     elegidos y se arma un boleto por itinerario. Sin r.groups no cambia nada. */
+  function segsFor(r) { var a = r.allSegs.filter(function (s) { return (s.paxOn || []).some(function (n) { return st.sel[n]; }); }); return a.length ? a : r.allSegs.slice(); }
+  function regroup(first) {
+    var r = st.r, wasAuto = first || nrm(st.dest) === nrm(st.destAuto);
+    r.segs = segsFor(r);
+    if (first) return;
+    st.oj = openJaw(r); st.destCode = guessDestCode(r);
+    st.destAuto = st.oj ? st.oj.map(function (c) { return city(c).toUpperCase(); }).join(' / ') : guessDest(r);
+    if (wasAuto) st.dest = st.destAuto;
+  }
+  function pickGroup(i, first) { var g = st.r.groups[i]; st.r.pax.forEach(function (p) { st.sel[p.name] = g.pax.indexOf(p.name) >= 0; }); regroup(first); }
+  function grpNames(g) { return listY(g.pax.map(function (n) { var p = st.r.pax.filter(function (x) { return x.name === n; })[0]; return (p && (p.edit || p.display)) || TV.titleName(n); })); }
   function journeys(segs) {
     var J = [], cur = null;
     segs.forEach(function (s, i) {
@@ -194,6 +208,7 @@
     if (!r) return m;
     var P = r.pax.filter(function (p) { return st.sel[p.name]; });
     if (!P.length) m.push('Elegí al menos un pasajero.');
+    if (r.groups && r.groups.filter(function (g) { return g.pax.some(function (n) { return st.sel[n]; }); }).length > 1) m.push('Los pasajeros elegidos no viajan en los mismos vuelos: armá un boleto por itinerario (' + r.groups.map(function (g, i) { return 'itinerario ' + (i + 1) + ': ' + grpNames(g); }).join(' · ') + ').');
     P.forEach(function (p) { if (!p.edit.trim()) m.push('Falta el nombre de un pasajero.'); if (!p.tk.trim()) m.push('Falta el número de boleto de ' + (p.edit || p.display) + '.'); });
     if (!r.gdsLoc) m.push('Falta el código de reserva.');
     r.segs.forEach(function (s) {
@@ -351,6 +366,9 @@
       (st.bagOpt === 'otro' ? '<label>Equipaje (texto)<input data-f="bag" value="' + esc(st.bag || '') + '" placeholder="Ej.: 2 valijas de 23 kg y equipaje de mano"></label>' : '') +
       '<label>' + (bp ? 'Saludo (en el talón)' : 'Saludo final') + '<input data-f="greet" value="' + esc(st.greet || '') + '" placeholder="' + esc(autoGreeting(selPax())) + '"></label></div>';
     h += '<div class="rv-sec"><div class="rv-h">Pasajeros</div>';
+    if (r.groups) h += '<div class="rv-meta"><b>Este PDF trae pasajeros con vuelos distintos.</b> Se arma un boleto por itinerario: elegí cuál.</div><div class="seg-ctl" role="group">' +
+      r.groups.map(function (g, i) { var on = r.pax.every(function (p) { return !!st.sel[p.name] === (g.pax.indexOf(p.name) >= 0); }); return '<button type="button" data-grp="' + i + '"' + (on ? ' aria-pressed="true"' : '') + ' title="' + esc(grpNames(g)) + '">Itinerario ' + (i + 1) + ' (' + g.pax.length + ' pax)</button>'; }).join('') + '</div>' +
+      r.groups.map(function (g, i) { return '<div class="rv-meta">Itinerario ' + (i + 1) + ': ' + esc(grpNames(g)) + '</div>'; }).join('');
     r.pax.forEach(function (p, i) {
       h += '<div class="rv-pax"><label class="chk"><input type="checkbox" data-sel="' + i + '"' + (st.sel[p.name] ? ' checked' : '') + '> Incluir</label><label>Nombre<input data-pn="' + i + '" value="' + esc(p.edit) + '"></label><label>Boleto(s)<input data-pt="' + i + '" value="' + esc(p.tk) + '"' + (p.tk ? '' : ' class="miss" placeholder="No figura en el PDF"') + '></label>' +
         '<div class="rv-meta">Asiento: ' + (showSeats(p) ? 'se muestra' : 'no se muestra (no está en todos los tramos)') + ' · Equipaje: ' + (bagManual() ? 'el elegido arriba' : showBags(p) ? 'se muestra' : 'no se muestra (no figura claro en todos los tramos)') + '</div></div>';
@@ -404,14 +422,42 @@
   function fitDest(root) {
     [].forEach.call((root || document).querySelectorAll('.head .big.dest'), function (d) {
       var head = d.closest('.head'); if (!head) return;
-      d.style.fontSize = '';
-      var x = 0, n = d; while (n && n !== head) { x += n.offsetLeft; n = n.offsetParent; }
-      if (n !== head) return;
-      var avail = head.clientWidth - parseFloat(getComputedStyle(head).paddingRight) - x - 8;
+      var bot = head.querySelector('.h-bot'), pax = head.querySelector('.big.pax');
+      var stp = [].filter.call(head.children, function (c) { return /(^|\s)stamp(\s|$)/.test(c.getAttribute('class') || ''); })[0];
+      head.classList.remove('st-under'); head.style.paddingRight = ''; d.style.fontSize = ''; if (pax) pax.style.fontSize = ''; if (bot) bot.style.minHeight = '';
+      if (stp) ['height', 'width', 'left', 'top', 'right', 'transform'].forEach(function (k) { stp.style[k] = ''; });
+      var pos = function (el) { var x = 0, y = 0, n = el; while (n && n !== head) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return n === head ? { x: x, y: y } : null; };
+      var lim = function () { return head.clientWidth - parseFloat(getComputedStyle(head).paddingRight) - 8; };
+      var fits = function (el) { return pos(el).x + el.offsetWidth <= lim(); };
+      if (!pos(d)) return;
       var fs = parseFloat(getComputedStyle(d).fontSize);
-      while (d.offsetWidth > avail && fs > 20) { fs -= 1; d.style.fontSize = fs + 'px'; }
+      while (!fits(d) && fs > 20) { fs -= 1; d.style.fontSize = fs + 'px'; }
+      if (fits(d)) return;
+      /* nombres largos (el destino no entraba al lado de los pasajeros y quedaba tapado por el sello): el destino sigue
+         arriba y usa el ancho que era del sello; el sello se achica y pasa abajo, centrado bajo el nombre de la ciudad.
+         Con dos sellos (open jaw), o si igual no entra, se achican los nombres y después el destino. */
+      var under = stp && bot;
+      if (under) { head.classList.add('st-under'); head.style.paddingRight = '26px'; d.style.fontSize = ''; fs = parseFloat(getComputedStyle(d).fontSize); }
+      while (!fits(d) && fs > 24) { fs -= 1; d.style.fontSize = fs + 'px'; }
+      var pf = pax ? parseFloat(getComputedStyle(pax).fontSize) : 0;
+      while (pax && !fits(d) && pf > 15) { pf -= 0.5; pax.style.fontSize = pf + 'px'; }
+      while (!fits(d) && fs > 18) { fs -= 1; d.style.fontSize = fs + 'px'; }
+      if (!under) return;
+      // sello: de 110 a 140 px según el lugar que deja el renglón de los boletos (si hace falta, ese renglón crece)
+      var isImg = stp.tagName.toLowerCase() === 'img', ratio = isImg && stp.naturalWidth && stp.naturalHeight ? stp.naturalWidth / stp.naturalHeight : 1;
+      var top = pos(bot).y + 2, room = head.clientHeight - top - 10, size = Math.max(110, Math.min(140, room));
+      if (room < size) bot.style.minHeight = (bot.offsetHeight + size - room) + 'px';
+      var w = size * ratio, p = pos(d), cx = p.x + d.offsetWidth / 2, left = cx - w / 2;
+      var tk = bot.children[bot.children.length - 1], minL = tk ? pos(tk).x + tk.offsetWidth + 16 : 0;
+      left = Math.min(Math.max(left, minL), head.clientWidth - w - 10);
+      stp.style.right = 'auto'; stp.style.left = Math.round(left) + 'px'; stp.style.top = Math.round(top) + 'px'; stp.style.height = size + 'px';
+      if (isImg) stp.style.transform = 'rotate(-6deg)'; else stp.style.width = size + 'px';
     });
   }
+
+
+
+
   function fitPreview() {
     [].forEach.call(document.querySelectorAll('.pv-wrap'), function (w) {
       var d = w.querySelector('.tv-doc'); if (!d) return;
@@ -442,7 +488,7 @@
       if (t.dataset.f === 'lib') { st.lib = t.value; renderAll(); }
       if (t.dataset.f === 'bagopt') { st.bagOpt = t.value; renderAll(); if (t.value === 'otro') { var bi = rv.querySelector('input[data-f="bag"]'); if (bi) bi.focus(); } }
       if (t.dataset.bp) { st[t.dataset.bp === 'hdr' ? 'bpHdr' : 'bpStub'] = t.checked; lsSet(t.dataset.bp === 'hdr' ? 'tv_bp_hdr' : 'tv_bp_stub', t.checked ? '1' : '0'); renderPreview(); }
-      if (t.dataset.sel != null) { st.sel[st.r.pax[+t.dataset.sel].name] = t.checked; renderPreview(); }
+      if (t.dataset.sel != null) { st.sel[st.r.pax[+t.dataset.sel].name] = t.checked; if (st.r.groups) { regroup(); renderAll(); } else renderPreview(); }
       if (t.dataset.k === 'cabin' || t.dataset.s != null) { renderAll(); }
       if (t.id === 'ph') {
         var fs = [].slice.call(t.files || [], 0, 2);
@@ -452,6 +498,7 @@
     rv.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.mode) { st.mode = b.dataset.mode; renderAll(); }
+      if (b.dataset.grp != null) { pickGroup(+b.dataset.grp); renderAll(); }
       if (b.dataset.design) { st.design = b.dataset.design; lsSet('tv_design', st.design); renderAll(); }
       if (b.id === 'phClr') { st.photos = []; renderAll(); }
     });
@@ -545,7 +592,7 @@
   function view() {
     document.getElementById('root').innerHTML =
       '<header class="top"><div class="top-in"><img src="' + LOGO_G + '" alt="Hiperviajes" class="top-logo"><div><h1>Ticket Vintage</h1><p>Convertí el PDF del boleto en un itinerario para el pasajero.</p></div><a href="index.html" class="back" style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1px solid #CBEBED;border-radius:999px;background:#FFFFFF;color:#1B6368;font-weight:600;font-size:13px;text-decoration:none;white-space:nowrap">← Convertidor de PNR</a></div></header>' +
-      '<main class="wrap"><section id="start"><div id="drop" class="drop" tabindex="0" role="button" aria-label="Elegir PDF del boleto"><svg viewBox="0 0 24 24" class="up"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3"/></svg><div id="dropTxt">Arrastrá el PDF del boleto acá o tocá para elegirlo</div><div class="drop-sub">Amadeus (CheckMyTrip), Sabre, GWC o SPRK. El archivo se lee en tu navegador: no se sube a ningún lado.</div></div><input type="file" id="file" accept="application/pdf,.pdf" hidden><div id="err" class="err" hidden></div></section>' +
+      '<main class="wrap"><section id="start"><div id="drop" class="drop" tabindex="0" role="button" aria-label="Elegir PDF del boleto"><svg viewBox="0 0 24 24" class="up"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3"/></svg><div id="dropTxt">Arrastrá el PDF del boleto acá o tocá para elegirlo</div><div class="drop-sub">Amadeus (CheckMyTrip), Sabre, GWC, SPRK o LATAM NDC. El archivo se lee en tu navegador: no se sube a ningún lado.</div></div><input type="file" id="file" accept="application/pdf,.pdf" hidden><div id="err" class="err" hidden></div></section>' +
       '<section id="work" hidden><div class="work"><aside class="panel"><div class="panel-h"><h2>Revisá los datos</h2><button type="button" class="lnk" id="again">Cargar otro PDF</button></div><div id="review"></div></aside>' +
       '<div class="stage"><div class="bar"><div id="issues" class="issues" hidden></div><div class="btns"><button type="button" class="btn pri" id="cppng">Copiar imagen</button><button type="button" class="btn" id="dlpng">Descargar imagen</button><button type="button" class="btn" id="dlpdf">Descargar PDF</button></div></div><div id="preview"></div></div></div></section></main>' +
       '<div id="cap" class="cap" aria-hidden="true"></div><div id="toast" class="toast" role="status"></div>';

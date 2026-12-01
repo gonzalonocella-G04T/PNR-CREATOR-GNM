@@ -1,5 +1,5 @@
 # Actualiza ticket-vintage.html con los fuentes de esta carpeta sin rearmar todo (build_tv.py necesita archivos que no
-# están en el repositorio): reemplaza el CSS y la parte final del código (pass-img.js + pass.js + vintage.js).
+# están en el repositorio): reemplaza el CSS, el lector (ticket.js) y la parte final del código (pass-img.js + pass.js + vintage.js).
 # Uso (desde la carpeta del repositorio): python3 ticket-vintage-src/patch_tv.py
 import os, re
 D = os.path.dirname(os.path.abspath(__file__))
@@ -9,6 +9,9 @@ rd = lambda f: open(os.path.join(D, f), encoding='utf-8').read()
 # CSS
 a = html.index('<style>') + 7; b = html.index('</style>', a)
 html = html[:a] + rd('vintage.css') + html[b:]
+# lector de boletos (ticket.js): va justo antes de las imágenes del boarding pass
+a = html.index('/* Ticket Vintage HV — lector'); b = html.index('/* Ticket Vintage — imágenes turquesa', a)
+html = html[:a] + rd('ticket.js') + html[b:]
 # código: desde el boarding pass (si ya estaba) o desde vintage.js hasta el cierre del script
 MARKS = ['/* Ticket Vintage — imágenes turquesa del boarding pass', '/* Ticket Vintage HV — prototipo']
 a = min(i for i in (html.find(m) for m in MARKS) if i >= 0)

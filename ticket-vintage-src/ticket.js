@@ -213,6 +213,10 @@
   }
 
   /* ================= GWC / Netviax (confirmación de reserva) ================= */
+  /* Con varios pasajeros, GWC repite la confirmación completa para cada uno (su tabla "Nombre / Doc. de identidad" y
+     después sus vuelos). Un vuelo que se repite (misma aerolínea, número, fecha y ruta) es UN solo vuelo con todos esos
+     pasajeros: no se duplica. Si los pasajeros no tienen todos los mismos vuelos, se arma out.groups (un grupo por
+     itinerario) para que la pantalla haga un boleto por itinerario. */
   function parseGWC(L, out) {
     var m, j;
     L.forEach(function (l) {
@@ -220,21 +224,25 @@
       if ((m = /^C[oó]digo de reserva:\s*([A-Z0-9]{5,8})/.exec(t))) out.gdsLoc = m[1];
       if ((m = /^C[oó]digo de reserva de la aerol[ií]nea:\s*(.+)$/.exec(t))) m[1].split(',').forEach(function (x) { var q = /([A-Z0-9]{5,8})\s*\(([A-Z0-9]{2})\)/.exec(x); if (q) out.airlineLocs.push({ al: q[2], loc: q[1] }); });
     });
+    var pending = [], brand = null, blockPax = null, byKey = {}, paxKeys = {};
+    function onBlock() { return blockPax || out.pax.map(function (p) { return p.name; }); }
     for (j = 0; j < L.length; j++) {
-      if (/^Nombre\s{3,}Doc\. de identidad/.test(L[j].trim())) {
+      var t = L[j].trim(), c2 = cols(L[j]);
+      if (/^Nombre\s{3,}Doc\. de identidad/.test(t)) {
+        blockPax = []; pending = [];
         for (var k = j + 1; k < L.length; k++) {
           var c = cols(L[k]); if (!c.length || /^Tramo/.test(c[0])) break;
           var tk = c.filter(function (x) { return /^\d{3}-?\d{10}$/.test(x); })[0];
-          out.pax.push({ name: c[0], tickets: tk ? [tk] : [] });
+          var p = out.pax.filter(function (x) { return samePax(x.name, c[0]); })[0];
+          if (!p) { p = { name: c[0], tickets: [] }; out.pax.push(p); }
+          if (tk && p.tickets.indexOf(tk) < 0) p.tickets.push(tk);
+          if (blockPax.indexOf(p.name) < 0) blockPax.push(p.name);
         }
+        continue;
       }
-    }
-    var pending = [], brand = null;
-    for (j = 0; j < L.length; j++) {
-      var t = L[j].trim(), c2 = cols(L[j]);
       if (/^[A-Z][A-Z ]+$/.test(t) && !/^[A-Z]{3} \d/.test(t) && t.split(' ').length >= 2 && t.length < 40) brand = t;
       if ((m = /^(\d{1,2}) de (\w+) de (\d{4})\s{3,}(\d{1,2}) de (\w+) de (\d{4})/.exec(t))) {
-        var s = newSeg();
+        var s = newSeg(), seat = null;
         s.depDate = iso(+m[3], MES[norm(m[2])], +m[1]); s.arrDate = iso(+m[6], MES[norm(m[5])], +m[4]); s.arrDateNote = 'documento';
         s.fareBrand = brand;
         for (var q = j + 1; q < Math.min(L.length, j + 6); q++) {
@@ -242,20 +250,156 @@
           if (mm) {
             s.from.code = mm[1]; s.depTime = hm(mm[2]); s.to.code = mm[3]; s.arrTime = hm(mm[4]); s.al = mm[5]; s.fn = String(+mm[6]);
             var nm = cols(L[q + 1] || ''); s.from.raw = nm[0] || ''; s.to.raw = nm[1] || '';
-            for (var r = q + 2; r < Math.min(L.length, q + 5); r++) if (/^Asiento$/.test(L[r].trim())) { var sv = (L[r + 1] || '').trim(); if (sv && sv !== '-') out.pax.forEach(function (p) { s.seats[p.name] = sv; }); }
+            for (var r = q + 2; r < Math.min(L.length, q + 5); r++) if (/^Asiento$/.test(L[r].trim())) { var sv = (L[r + 1] || '').trim(); if (sv && sv !== '-') seat = sv; }
             break;
           }
         }
-        if (s.al) { out.segs.push(s); pending.push(s); }
+        if (s.al) {
+          var key = [s.al, s.fn, s.depDate, s.from.code, s.to.code].join('|'), seg = byKey[key];
+          if (!seg) { seg = byKey[key] = s; seg.paxOn = []; out.segs.push(seg); }
+          onBlock().forEach(function (n) {
+            if (seg.paxOn.indexOf(n) < 0) seg.paxOn.push(n);
+            if (seat) seg.seats[n] = seat;
+            (paxKeys[n] = paxKeys[n] || []).push(key);
+          });
+          pending.push(seg);
+        }
       }
       if (/^Equipaje en bodega/.test(t)) {
-        var bl = (L[j + 1] || '') + ' ' + t, g = /(\d+)\s*pieza[s]?\s*(\d+)?\s*KG?/i.exec(bl), none = /NO INCLUIDO/i.test(bl);
-        pending.forEach(function (s) { out.pax.forEach(function (p) { s.bags[p.name] = none ? { pcs: 0, kg: null, raw: 'No incluido' } : { pcs: g ? +g[1] : null, kg: g && g[2] ? +g[2] : null, raw: (g ? g[0] : bl).trim() }; }); });
+        var bl = (L[j + 1] || '') + ' ' + t, g = /(\d+)\s*pieza[s]?(?:\s*(?:de\s*)?(\d+)\s*KG?)?/i.exec(bl), none = /NO INCLUIDO/i.test(bl);
+        pending.forEach(function (s) { onBlock().forEach(function (n) { s.bags[n] = none ? { pcs: 0, kg: null, raw: 'No incluido' } : { pcs: g ? +g[1] : null, kg: g && g[2] ? +g[2] : null, raw: (g ? g[0] : bl).trim() }; }); });
       }
       if (/^Equipaje de mano/.test(t)) { var h = /(\d+)\s*pieza/i.exec((L[j + 1] || '') + ' ' + t); var ni = /NO INCLUIDO/i.test(t); pending.forEach(function (s) { s.cabinBag = ni ? { pcs: 0, raw: 'No incluido' } : { pcs: h ? +h[1] : null, raw: h ? h[0] : 'Incluido' }; }); }
       if (/^Art[ií]culo personal/.test(t)) { var ap = /(\d+)\s*pieza/i.exec((L[j + 1] || '') + ' ' + t); pending.forEach(function (s) { s.personalItem = { pcs: ap ? +ap[1] : null }; }); }
       if (/^Informaci[oó]n [uú]til/.test(t)) pending = [];
     }
+    makeGroups(out, paxKeys);
+  }
+
+  /* ================= LATAM NDC (detalle de la orden) ================= */
+  /* Una página por pasajero (código de reserva, tabla del pasajero e itinerario), una de "Aerolineas" (operado por) y al
+     final los términos de la tarifa con el equipaje. Igual que en GWC: un vuelo repetido es uno solo con todos sus
+     pasajeros; si no todos tienen los mismos vuelos, out.groups. */
+  var PAX_TYPE = /^(Adult[oa]?|Niñ[oa]|Nin[oa]|Menor|Infante|Beb[eé]|Child|Infant)\b/i;
+  function parseLatam(L, out, pages) {
+    var m, j, blockPax = null, byKey = {}, paxKeys = {}, opMap = {};
+    function yr(y) { y = +y; return y < 100 ? 2000 + y : y; }
+    function dmy(x) { var q = /(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(x || ''); return q ? iso(yr(q[3]), +q[2], +q[1]) : null; }
+    var DD = /^(\d{1,2}\/\d{1,2}\/\d{2,4}),?\s{3,}(\d{1,2}\/\d{1,2}\/\d{2,4}),?$/, TT = /^(\d{1,2}:\d{2})\s{3,}(\d{1,2}:\d{2})$/;
+    for (j = 0; j < L.length; j++) {
+      var t = L[j].trim(), c = cols(L[j]);
+      if ((m = /^C[oó]digo de Reserva\s{3,}([A-Z0-9]{5,8})\b/i.exec(t))) out.gdsLoc = m[1];
+      if ((m = /N[º°o]\.? de orden\s{3,}([A-Z0-9]{6,})/i.exec(t))) out.orderId = m[1];
+      if (!out.issueDate && (m = /^Fecha de emisi[oó]n\s{3,}(\d{1,2}\/\d{1,2}\/\d{2,4})/i.exec(t))) out.issueDate = dmy(m[1]);
+      if ((m = /^([A-Z0-9]{2}) ?(\d{1,4})\s{3,}(.+?)\s*\(([A-Z0-9]{2})\)$/.exec(t))) opMap[m[1] + String(+m[2])] = { name: m[3].trim(), code: m[4] };
+      // tabla del pasajero: renglones con el tipo de pasajero en la segunda columna, hasta "Itinerario"
+      if (/^Pasajero(\s{3,}Identificaci[oó]n)?$/.test(t) || /^Nombre del Pasajero/i.test(t)) {
+        blockPax = [];
+        for (var k = j + 1; k < L.length; k++) {
+          var pc = cols(L[k]); if (!pc.length) continue; if (/^Itinerario$/i.test(pc[0]) || L[k] === '<<PAGE>>') break;
+          if (pc.length < 2 || !PAX_TYPE.test(pc[1])) continue;
+          var tk = pc.filter(function (x) { return /^\d{13}$/.test(x) || /^\d{3}-\d{10}$/.test(x); })[0];
+          if (tk && tk.indexOf('-') < 0) tk = tk.slice(0, 3) + '-' + tk.slice(3);
+          var p = out.pax.filter(function (x) { return samePax(x.name, pc[0]); })[0];
+          if (!p) { p = { name: pc[0], tickets: [], type: pc[1] }; out.pax.push(p); }
+          if (tk && p.tickets.indexOf(tk) < 0) p.tickets.push(tk);
+          if (blockPax.indexOf(p.name) < 0) blockPax.push(p.name);
+        }
+        continue;
+      }
+      // vuelo: "LA2933  MVD  LIM  OHESLZ0L/DD15Economy  Light", con las fechas en el renglón de arriba y las horas en el de abajo
+      if (c.length >= 3 && (m = /^([A-Z0-9]{2}) ?(\d{1,4})$/.exec(c[0])) && /^[A-Z]{3}$/.test(c[1]) && /^[A-Z]{3}$/.test(c[2])) {
+        var s = newSeg(), rest = c.slice(3);
+        s.al = m[1]; s.fn = String(+m[2]); s.from.code = c[1]; s.to.code = c[2];
+        var dd = null, tt = null, q;
+        for (q = j - 1; q >= Math.max(0, j - 2) && !dd; q--) dd = DD.exec(L[q].trim());
+        for (q = j + 1; q <= Math.min(L.length - 1, j + 2) && !tt; q++) tt = TT.exec(L[q].trim());
+        if (!dd || !tt) { // fecha y hora en el mismo renglón: "26/12/26, 04:20"
+          var dts = t.match(/\d{1,2}\/\d{1,2}\/\d{2,4},?\s*\d{1,2}:\d{2}/g);
+          if (dts && dts.length >= 2) { dd = [null, dts[0], dts[1]]; tt = [null, /\d{1,2}:\d{2}$/.exec(dts[0])[0], /\d{1,2}:\d{2}$/.exec(dts[1])[0]]; rest = rest.filter(function (x) { return !/\d{1,2}\/\d{1,2}\/\d{2,4}/.test(x); }); }
+        }
+        if (dd) { s.depDate = dmy(dd[1]); s.arrDate = dmy(dd[2]); s.arrDateNote = 'documento'; }
+        if (tt) { s.depTime = hm(tt[1]); s.arrTime = hm(tt[2]); }
+        var rj = rest.join('  '), cw = /(Premium Business|Premium Economy|Economy|Business|Premium|Primera|First|Turista|Econ[oó]mica)/i.exec(rj);
+        if (cw) { s.cabinRaw = cw[1]; s.cabin = /premium business/i.test(cw[1]) ? 'Business' : cabinFromWord(cw[1]); }
+        var last = rest[rest.length - 1];
+        if (last && rest.length >= 2 && !(cw && last.indexOf(cw[1]) >= 0)) s.fareBrand = last;
+        var key = [s.al, s.fn, s.depDate, s.from.code, s.to.code].join('|'), seg = byKey[key];
+        if (!seg) { seg = byKey[key] = s; seg.paxOn = []; out.segs.push(seg); }
+        (blockPax || out.pax.map(function (x) { return x.name; })).forEach(function (n) {
+          if (seg.paxOn.indexOf(n) < 0) seg.paxOn.push(n);
+          (paxKeys[n] = paxKeys[n] || []).push(key);
+        });
+      }
+    }
+    if (out.gdsLoc && out.segs.length) out.airlineLocs.push({ al: out.segs[0].al, loc: out.gdsLoc });
+    out.segs.forEach(function (s) { var o = opMap[s.al + s.fn]; if (o && o.code !== s.al) s.opBy = o.name; });
+    latamBags(pages, out, /pasajeros infantes[^.]*no tienen incluido el\s+equipaje de bodega/i.test(L.join(' ')));
+    makeGroups(out, paxKeys);
+  }
+  /* Equipaje: sección "Equipaje permitido de acuerdo a la(s) tarifa(s)" (columna derecha de los términos), por tarifa:
+     • Bolso o mochila: …  • Maleta pequeña: … 12 kg  • (bodega) … 23 kg.
+     Se toma solo si el bloque termina en la misma página (si sigue en otra, podría faltar algo). Si todos los ítems de la
+     tarifa se reconocen y ninguno es de bodega, el despachado queda "No incluido"; si hay alguno que no se reconoce, no se
+     asume nada. Bodega sin kilos: 23 kg; sin cantidad: 1. */
+  function latamBags(pages, out, infNoBag) {
+    var fares = {}, done = false;
+    (pages || []).forEach(function (items) {
+      if (done) return;
+      var h = items.filter(function (it) { return /^Equipaje permitido de acuerdo a la/i.test(it.s); })[0];
+      if (!h) return;
+      var col = items.filter(function (it) { return it.x >= h.x - 4 && it.y < h.y - 1; }).sort(function (a, b) { return b.y - a.y || a.x - b.x; });
+      var rows = [];
+      col.forEach(function (it) { var r = rows.filter(function (r) { return Math.abs(r.y - it.y) < 2.5; })[0]; if (!r) { r = { y: it.y, it: [] }; rows.push(r); } r.it.push(it); });
+      rows.forEach(function (r) { r.it.sort(function (a, b) { return a.x - b.x; }); r.x = r.it[0].x; r.t = r.it.map(function (x) { return x.s; }).join(' ').replace(/\s+/g, ' ').trim(); });
+      var cur = null, item = null, fareX = null, closed = false;
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        if (/^(Ten en cuenta|Elementos de valor|Los pasajeros infantes)/i.test(r.t) || (fareX != null && r.x < fareX - 6)) { closed = true; break; }
+        if (/^[•·\-]\s*/.test(r.t)) { item = { t: r.t.replace(/^[•·\-]\s*/, '') }; if (cur) cur.items.push(item); continue; }
+        if (fareX == null || Math.abs(r.x - fareX) < 3) { fareX = r.x; cur = fares[norm(r.t)] = { name: r.t, items: [] }; item = null; continue; }
+        if (item) item.t += ' ' + r.t;
+      }
+      done = true;
+      Object.keys(fares).forEach(function (k) {
+        var f = fares[k]; f.closed = closed; f.known = closed && f.items.length > 0; f.hold = null;
+        f.items.forEach(function (it) {
+          var nm = norm((/^([^:]+):/.exec(it.t) || [0, it.t])[1]), kg = /(\d+)\s*kg/i.exec(it.t);
+          if (/bodega|despachad|documentad|facturad|checked/.test(nm)) {
+            var n = /(\d+)\s*(maletas?|piezas?|equipajes?|bultos?|valijas?)/i.exec(it.t);
+            f.hold = { pcs: n ? +n[1] : 1, kg: kg ? +kg[1] : 23, raw: it.t };
+          } else if (/bolso|mochila|articulo personal/.test(nm)) f.personal = { pcs: 1 };
+          else if (/maleta pequena|equipaje de mano|cabina|carry/.test(nm)) f.cabinBag = { pcs: 1, kg: kg ? +kg[1] : null, raw: it.t };
+          else f.known = false;
+        });
+      });
+    });
+    out.segs.forEach(function (s) {
+      var f = s.fareBrand && fares[norm(s.fareBrand)]; if (!f) return;
+      if (f.cabinBag) s.cabinBag = f.cabinBag; if (f.personal) s.personalItem = f.personal;
+      var b = f.hold ? f.hold : f.known ? { pcs: 0, kg: null, raw: 'No incluido' } : null; if (!b) return;
+      s.paxOn.forEach(function (n) {
+        var p = out.pax.filter(function (x) { return x.name === n; })[0];
+        s.bags[n] = infNoBag && p && /^(infante|beb|infant)/i.test(p.type || '') ? { pcs: 0, kg: null, raw: 'No incluido (infante)' } : b;
+      });
+    });
+  }
+  /* ¿todos los pasajeros tienen los mismos vuelos? Si no, un grupo por itinerario (en el orden en que aparecen). */
+  function makeGroups(out, paxKeys) {
+    var groups = [], sigOf = {};
+    out.pax.forEach(function (p) {
+      var sig = (paxKeys[p.name] || []).filter(function (k, i, a) { return a.indexOf(k) === i; }).sort().join('#');
+      if (!(sig in sigOf)) { sigOf[sig] = groups.length; groups.push({ pax: [] }); }
+      groups[sigOf[sig]].pax.push(p.name);
+    });
+    if (groups.length < 2) return;
+    out.groups = groups;
+    // vuelos de distintos itinerarios mezclados: se ordenan por salida (hora local)
+    out.segs = out.segs.map(function (s, i) { return { s: s, i: i }; }).sort(function (a, b) {
+      var x = (a.s.depDate || '') + ' ' + (a.s.depTime || ''), y = (b.s.depDate || '') + ' ' + (b.s.depTime || '');
+      return x < y ? -1 : x > y ? 1 : a.i - b.i;
+    }).map(function (o) { return o.s; });
+    out.issues.push('Los pasajeros no tienen todos los mismos vuelos: ' + groups.map(function (g, i) { return 'itinerario ' + (i + 1) + ' (' + g.pax.map(titleName).join(', ') + ')'; }).join('; ') + '.');
   }
 
   /* ================= SPRK / Farelogix (tabla) ================= */
@@ -339,17 +483,19 @@
     if (/PREPARADO PARA|AIRLINE RESERVATION CODE/.test(T)) return 'Sabre';
     if (/Datos del pasajero/.test(T) && /N° de vuelo/.test(T)) return 'GWC';
     if (/farelogix|Itinerario para localizador de reserva/i.test(T)) return 'SPRK';
+    if (/LATAM Airlines/i.test(T) && /N[º°o]\.? de orden/i.test(T) && /C[oó]digo de Reserva/i.test(T)) return 'LATAM NDC';
     return null;
   }
   function parseTicket(inp) {
     var L = inp.lines, out = { format: detect(L), gdsLoc: null, airlineLocs: [], issueDate: null, pax: [], segs: [], issues: [] };
-    if (!out.format) { out.issues.push('No se reconoció el formato del documento. Por ahora se leen boletos/itinerarios de Amadeus (CheckMyTrip), Sabre, GWC y SPRK.'); return out; }
-    ({ Amadeus: parseAmadeus, Sabre: parseSabre, GWC: parseGWC, SPRK: parseSPRK })[out.format](L, out, inp.pages);
+    if (!out.format) { out.issues.push('No se reconoció el formato del documento. Por ahora se leen boletos/itinerarios de Amadeus (CheckMyTrip), Sabre, GWC, SPRK y LATAM NDC.'); return out; }
+    ({ Amadeus: parseAmadeus, Sabre: parseSabre, GWC: parseGWC, 'LATAM NDC': parseLatam, SPRK: parseSPRK })[out.format](L, out, inp.pages);
     finish(out);
     return out;
   }
   function finish(out) {
     out.pax.forEach(function (p) { p.display = titleName(p.name); });
+    out.airlineLocs = out.airlineLocs.filter(function (a, i, A) { return !A.slice(0, i).some(function (b) { return b.al === a.al && b.loc === a.loc && b.name === a.name; }); });
     out.segs.forEach(function (s, i) {
       var tag = (s.al || '?') + ' ' + (s.fn || '?');
       ['from', 'to'].forEach(function (k) {
@@ -382,6 +528,8 @@
        - la clase de reserva no se muestra;
        - el asiento de un pasajero se muestra solo si lo tiene en todos los tramos;
        - el equipaje despachado se muestra solo si figura claramente en todos los tramos; si no, no se muestra (no se inventa). */
+    // equipaje despachado en piezas sin kilos: se toma como de 23 kg (pedido de Gonzalo, 30/11/2026)
+    out.segs.forEach(function (s) { Object.keys(s.bags).forEach(function (n) { var b = s.bags[n]; if (b && b.pcs >= 1 && b.kg == null) { b.kg = 23; b.kgAssumed = true; } }); });
     out.show = { seats: {}, bags: {} };
     out.pax.forEach(function (p) {
       var key = function (obj) { return Object.keys(obj).filter(function (n) { return samePax(n, p.name); })[0]; };
