@@ -18,7 +18,10 @@ var CMD = (function () {
     if (e === null) return 'ADT';
     return e < 2 ? 'INF' : (e < 12 ? 'CHD' : 'ADT');
   }
+  // En Uruguay no se usa título (MR/MRS) en el nombre: queda apagado. Para volver a usarlo, poner true.
+  var CON_TITULO = false;
   function titulo(p, tipo, tituloF) {
+    if (!CON_TITULO) return '';
     if (p.tituloManual) return p.tituloManual;
     if (tipo === 'INF') return '';
     if (p.sexo === 'M') return tipo === 'CHD' ? 'MSTR' : 'MR';
@@ -150,6 +153,6 @@ var CMD = (function () {
     return { secciones: out, orden: P.todos, avisos: P.avisos };
   }
 
-  return { generar: generar, fecha: f, mail: mail, tipoPax: tipoPax, edad: edad, preparar: preparar };
+  return { conTitulo: CON_TITULO, generar: generar, fecha: f, mail: mail, tipoPax: tipoPax, edad: edad, preparar: preparar };
 })();
 if (typeof module !== 'undefined') module.exports = CMD;

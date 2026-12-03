@@ -10,7 +10,7 @@ var gon = { id: 1, apellidos: 'NOCELLA MASSAFERRO', nombres: 'GONZALO ANDRES', s
 var r = CMD.generar([gon], { gds: 'A' }).secciones;
 eq('Amadeus DOCS/FOID/CTC', [r.docs[0].t, r.foid[0].t, r.ctc[0].t, r.ctc[1].t], ['SR DOCS HK1-----05NOV86-M--NOCELLA MASSAFERRO-GONZALO ANDRES', 'SR FOID-PPUYD345678', 'SRCTCE-GNOCELLA//HIPERVIAJES.COM.UY', 'SRCTCM-59898584260']);
 var s = CMD.generar([gon], { gds: 'S' }).secciones;
-eq('Sabre', [s.nombres[0].t, s.docs[0].t, s.foid[0].t, s.ctc[0].t], ['-NOCELLA MASSAFERRO/GONZALO ANDRES MR', '3DOCS/DB/05NOV86/M/NOCELLA MASSAFERRO/GONZALO/ANDRES-1.1', '3FOID/PPUYD345678-1.1', '3CTCE/GNOCELLA//HIPERVIAJES.COM.UY-1.1']);
+eq('Sabre', [s.nombres[0].t, s.docs[0].t, s.foid[0].t, s.ctc[0].t], ['-NOCELLA MASSAFERRO/GONZALO ANDRES', '3DOCS/DB/05NOV86/M/NOCELLA MASSAFERRO/GONZALO/ANDRES-1.1', '3FOID/PPUYD345678-1.1', '3CTCE/GNOCELLA//HIPERVIAJES.COM.UY-1.1']);
 eq('mail con _ y -', CMD.mail('ana_n-x@gmail.com'), 'ANA..N./X//GMAIL.COM');
 
 // MRZ (ejemplo oficial ICAO) y errores típicos del OCR
@@ -82,7 +82,7 @@ var fam = [{ id: 1, apellidos: 'PEREZ', nombres: 'JUAN', sexo: 'M', nac: { y: 19
 var gA = CMD.generar(fam, { gds: 'A', fechaViaje: new Date(2026, 11, 1), contactoTodos: true }), sec = gA.secciones;
 var tx = function (k) { return sec[k].map(function (l) { return l.t || ('FALTA ' + l.falta); }); };
 eq('infante: tipos (cumple 2 el día del viaje = niño)', gA.orden.map(function (x) { return x.p.nombres + ':' + x.tipo; }).sort(), ['ANA:ADT', 'JUAN:ADT', 'LUCIA:INF', 'TOMAS:CHD']);
-eq('infante: nombre con el adulto', tx('nombres').filter(function (l) { return /INF/.test(l); }), ['NM1PEREZ/JUAN MR(INF/LUCIA/10JUN25)']);
+eq('infante: nombre con el adulto', tx('nombres').filter(function (l) { return /INF/.test(l); }), ['NM1PEREZ/JUAN(INF/LUCIA/10JUN25)']);
 eq('infante: DOCS con FI y /P del adulto', tx('docs').filter(function (l) { return /LUCIA/.test(l); }), ['SR DOCS HK1-----10JUN25-FI--PEREZ-LUCIA/P2']);
 eq('infante: sin FOID', tx('foid').filter(function (l) { return /5555555/.test(l); }), []);
 eq('mismo mail para todos: una línea sin /P', tx('ctc'), ['SRCTCE-FAM//X.COM']);
