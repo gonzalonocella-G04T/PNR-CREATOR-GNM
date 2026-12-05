@@ -496,7 +496,8 @@ function parseServicios(txt,vPNR){
       var fy=null;if(fi){var yy=fi[3]?+fi[3]:(anio||anioFuturo(+fi[1],+fi[2]));if(yy<100)yy+=2000;fy={d:+fi[1],m:+fi[2],y:yy};}
       inter.push({f:fy,hora:hh,de:cs[0]||'',a:cs[1]||''});return;}
     var mcad=l.match(/\b(traslados?|transfers?)\s+(privados?|regular(?:es)?|compartidos?)?\s*(?:de\s+)?(.+)$/i);
-    if(mcad&&!/^\s*\d{1,2}\//.test(l)){var pc=mcad[3].split(/\s*\/\s*/).map(function(x){return x.trim();}).filter(Boolean);
+    // En una línea fechada, 22/04/2027 no es una cadena de tres lugares.
+    if(mcad&&!/\b\d{1,2}\/\d{1,2}\b/.test(l)){var pc=mcad[3].split(/\s*\/\s*/).map(function(x){return x.trim();}).filter(Boolean);
       if(pc.length>=3){kind=/privad/i.test(mcad[2]||'')?'privado':(/regular|compart/i.test(mcad[2]||'')?'regular':'');cadena=pc;return;}}
     if(!cadena&&!/^(llegada|salida|ida|regreso|arribo|in|out)\b/i.test(l)){var rs=rutaSinFecha(l);
       if(rs){cadena=rs;cadenaLibre=true;if(/privad/i.test(l))kind='privado';else if(/regular|compartid/i.test(l))kind='regular';return;}}
@@ -552,10 +553,14 @@ function parseServicios(txt,vPNR){
       var f2=fechaDe(l,anio);
       var hecho=false;
       if(f2){ // traslado suelto con fecha en la misma línea
-        var cu=l.replace(/\s*\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\s*$/,'');
+        var cu=l.replace(f2.raw,' ').replace(/\s+/g,' ').trim();
         var pp=cu.split(/\s+[-–>→]+\s+/);
-        if(pp.length>=2){var esAero=/aeropuerto/i.test(pp[0].replace(/^traslado\s+\w*\s*/i,''));hecho=true;
-          svs.push({tipo:esAero?'in':'out',kind:kind,from:pp[0].replace(/^traslado\s+(regular|privado)?\s*/i,''),to:pp.slice(1).join(' - '),f:f2,raw:l});}
+        if(pp.length>=2){
+          var origen=pp[0].replace(/^traslado\s+(?:(?:regular|privado|compartido)\s+)?(?:(?:in|out)\b\s*[:\-–]?\s*)?/i,'');
+          var destino=pp.slice(1).join(' - '),esAero=RE_AERO.test(origen),esAeroFin=RE_AERO.test(destino);
+          var llegada=esAero!==esAeroFin?esAero:/^traslado\s+(?:(?:regular|privado|compartido)\s+)?in\b/i.test(pp[0])||esAero;
+          hecho=true;
+          svs.push({tipo:llegada?'in':'out',kind:kind,from:origen,to:destino,f:f2,raw:l});}
       }
       if(!hecho){var g0=servicioLibre(l,anio,ref,kind);if(g0)svs.push(g0);}
       return;
