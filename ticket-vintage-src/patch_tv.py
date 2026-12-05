@@ -2,6 +2,8 @@
 # están en el repositorio): reemplaza el CSS, el lector (ticket.js) y la parte final del código (pass-img.js + pass.js + vintage.js).
 # Uso (desde la carpeta del repositorio): python3 ticket-vintage-src/patch_tv.py
 import os, re
+from pathlib import Path
+from recursos_locales import usar_recursos_locales
 D = os.path.dirname(os.path.abspath(__file__))
 H = os.path.join(D, '..', 'ticket-vintage.html')
 html = open(H, encoding='utf-8').read()
@@ -21,5 +23,6 @@ logo = re.search(r"var LOGO_HV = '([^']*)'", old).group(1)
 js = rd('pass-img.js') + rd('pass.js') + rd('vintage.js').replace('__LOGOHV__', logo)
 assert '</script' not in js.lower()
 html = html[:a] + js + html[b:]
+html = usar_recursos_locales(html, Path(__file__).resolve().parent.parent)
 open(H, 'w', encoding='utf-8').write(html)
 print('ticket-vintage.html', len(html))

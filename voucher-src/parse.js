@@ -739,3 +739,19 @@ function armarVoucher(txtServ,txtVuelos){
   if(opTxt)warns.push('Operador detectado: "'+opTxt+'". No tiene logo cargado; se muestra el nombre. Podés subir el logo.');
   return {prest:prest,tel:S.tel,dest:dest,destNombre:S.destTitulo||(dest?nombreDestino(dest):''),pais:dest?paisDe(dest):'',pax:pax,npax:n,items:items,warns:warns,op:opDet,opTxt:opTxt};
 }
+
+/* Solo dudas operativas de fechas, rutas o vuelos justifican confirmar el envío. */
+function problemasExportacion(v){
+  var pendientes=v.items.filter(function(it){
+    if(it.off)return false;
+    var f=it.f;
+    if(!f)return true;
+    var d=new Date(Date.UTC(f.y,f.m-1,f.d));
+    return d.getUTCFullYear()!==f.y||d.getUTCMonth()+1!==f.m||d.getUTCDate()!==f.d;
+  }).map(function(it){return 'Falta confirmar la fecha de '+it.titulo+'.';});
+  var vuelos=v.warns.filter(function(w){
+    return /^(?:No encontré vuelo para el traslado|Hay más de un vuelo el|El vuelo .*no quedó asociado a ningún traslado|No pude separar origen y destino)/i.test(w);
+  });
+  pendientes=pendientes.concat(vuelos);
+  return pendientes;
+}

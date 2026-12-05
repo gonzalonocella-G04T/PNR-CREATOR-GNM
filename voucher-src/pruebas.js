@@ -47,3 +47,17 @@ const par = salida('Traslado IN 22/04/2027 desde Aeropuerto Cancún hasta Hotel 
 assert.deepEqual(par.items, [ida, vuelta]);
 assert.deepEqual(par.avisos, []);
 console.log('12 casos del voucher: OK');
+
+const problemas = (v) => Array.from(ctx.problemasExportacion(v));
+const normal = {titulo:'Traslado', f:{d:22,m:4,y:2027}};
+assert.deepEqual(problemas({items:[normal],warns:['No reconocí el destino: elegilo manualmente']}),[]);
+assert.deepEqual(problemas({items:[{titulo:'Excursión'}],warns:[]}),['Falta confirmar la fecha de Excursión.']);
+assert.deepEqual(problemas({items:[{titulo:'Traslado',off:true}],warns:[]}),[]);
+assert.deepEqual(problemas({items:[{titulo:'Traslado',f:{d:31,m:2,y:2027}}],warns:[]}),['Falta confirmar la fecha de Traslado.']);
+for (const aviso of [
+  'No encontré vuelo para el traslado IN del 22/4.',
+  'Hay más de un vuelo el 22/4 para el traslado IN.',
+  'El vuelo LA 456 del 22/4 no quedó asociado a ningún traslado.',
+  'No pude separar origen y destino en el traslado.'
+]) assert.deepEqual(problemas({items:[normal],warns:[aviso]}),[aviso]);
+console.log('8 casos del control de exportación: OK');

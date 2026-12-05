@@ -2,6 +2,8 @@
 # Necesita archivos de /home/claude/hv/ que no están en el repositorio: para cambios en esta carpeta usar patch_tv.py.
 # pass.js y pass-img.js (diseño Boarding pass) salen de index.html con pass_from_index.py.
 import re, base64, os
+from pathlib import Path
+from recursos_locales import usar_recursos_locales
 H='/home/claude/hv/'
 ui=open(H+'ui2.js',encoding='utf-8').read()
 wide=re.search(r"var WIDE_LOGOS = \{.*?\};",ui).group(0)
@@ -18,4 +20,5 @@ html=('<!doctype html>\n<html lang="es"><head><meta charset="utf-8"><meta name="
  '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
  '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap">'
  '<style>'+css+'</style></head><body><div id="root"></div><script>'+js+'</script></body></html>\n')
+html = usar_recursos_locales(html, Path(__file__).resolve().parent.parent)
 open('ticket-vintage.html','w',encoding='utf-8').write(html); print(len(html))

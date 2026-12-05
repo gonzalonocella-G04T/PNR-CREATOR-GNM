@@ -395,12 +395,21 @@ function capturar(){
 function nombreArchivo(){return 'voucher-'+(state.v&&state.v.destNombre||'servicios').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').toLowerCase()+'-'+(state.ver==='ink'?'imprimir':'digital')+(state.col==='celeste'?'-celeste':'')+'.png';}
 function marcarBotones(){document.querySelectorAll('.seg button').forEach(function(b){b.classList.toggle('on',b.dataset.v?b.dataset.v===state.ver:b.dataset.c===state.col);});}
 function aviso(btn,txt,ms){var t=btn.dataset.t||btn.textContent;btn.dataset.t=t;btn.textContent=txt;clearTimeout(btn._t);btn._t=setTimeout(function(){btn.textContent=t;},ms||2500);}
+// Confirmación nativa: mantiene el clic del usuario para el portapapeles.
+function permitirExportar(){
+  if(!state.v||!$('sheet'))return false;
+  var pendientes=problemasExportacion(state.v);
+  if(!pendientes.length)return true;
+  return window.confirm('Hay datos del voucher para revisar antes de compartirlo:\n\n'+pendientes.map(function(w){return '• '+w;}).join('\n')+
+    '\n\nAceptar exporta igual. Cancelar te deja corregirlo.');
+}
 function exportarPNG(){
+  if(!permitirExportar())return;
   capturar().then(function(c){var a=document.createElement('a');a.download=nombreArchivo();a.href=c.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();})
   .catch(function(){alert('No se pudo exportar la imagen. Probá desde la web publicada o usá Imprimir → Guardar como PDF.');});
 }
 function copiarImagen(){
-  var btn=$('cpy');if(!$('sheet'))return;
+  var btn=$('cpy');if(!permitirExportar())return;
   aviso(btn,'Copiando…',8000);
   var blobP=capturar().then(function(c){return new Promise(function(ok,ko){c.toBlob(function(b){b?ok(b):ko(new Error('blob'));},'image/png');});});
   var puede=navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem;
@@ -446,7 +455,7 @@ function init(){
   document.querySelectorAll('.seg button[data-c]').forEach(function(b){b.onclick=function(){state.col=b.dataset.c;try{localStorage.setItem('vch-color',state.col);}catch(e){}if(state.v)render();else marcarBotones();};});
   marcarBotones();
   $('lpos').onchange=function(){state.logoPos=this.value;state.autoAbajo=false;if(state.v)render();};
-  $('prn').onclick=function(){window.print();};
+  $('prn').onclick=function(){if(permitirExportar())window.print();};
   $('png').onclick=exportarPNG;
   $('cpy').onclick=copiarImagen;
   cargarH2C().catch(function(){});
