@@ -1480,7 +1480,7 @@ if (typeof module !== 'undefined') module.exports = pdfLines;
   root.TV = { parseTicket: parseTicket, resolveAirport: resolveAirport, titleName: titleName, samePax: samePax, detect: detect };
 })(typeof window !== 'undefined' ? window : global);
 /* Ticket Vintage — imágenes turquesa del boarding pass (copiadas de index.html por pass_from_index.py). */
-(function () { var A = {"barcode-tq.png": "./img/barcode-tq.png", "dots-plane-tq.png": "./img/dots-plane-tq.png", "ic-clock-tq.png": "./img/ic-clock-tq.png", "ic-plane-cyan-tq.png": "./img/ic-plane-cyan-tq.png", "lo-hacemos-tq.png": "./img/lo-hacemos-tq.png", "pass-arrow-tq.png": "./img/pass-arrow-tq.png", "pass-logo-tq.png": "./img/pass-logo-tq.png", "pass-plane-navy-tq.png": "./img/pass-plane-navy-tq.png", "stub-map-tq.png": "./img/stub-map-tq.png", "stub-swoosh-tq.png": "./img/stub-swoosh-tq.png", "stub-trail-tq.png": "./img/stub-trail-tq.png", "dots-plane-white.png": "./img/dots-plane-white.png"}; for (var k in A) if (!PIMG[k]) PIMG[k] = A[k]; })();
+(function () { var A = {"barcode-tq.png": "./img/barcode-tq.png", "dots-plane-tq.png": "./img/dots-plane-tq.png", "ic-clock-tq.png": "./img/ic-clock-tq.png", "ic-plane-cyan-tq.png": "./img/ic-plane-cyan-tq.png", "lo-hacemos-tq.png": "./img/lo-hacemos-tq.png", "pass-arrow-tq.png": "./img/pass-arrow-tq.png", "pass-logo-tq.png": "./img/pass-logo-tq.png", "pass-plane-navy-tq.png": "./img/pass-plane-navy-tq.png", "stub-map-tq.png": "./img/stub-map-tq.png", "stub-swoosh-tq.png": "./img/stub-swoosh-tq.png", "stub-trail-tq.png": "./img/stub-trail-tq.png", "dots-plane-white.png": "./img/dots-plane-white.png", "nav-barcode.png": "./img/nav-barcode.png", "nav-estrella.png": "./img/nav-estrella.png", "nav-logo-blanco.png": "./img/nav-logo-blanco.png", "nav-olas.png": "./img/nav-olas.png", "nav-subrayado.png": "./img/nav-subrayado.png"}; for (var k in A) if (!PIMG[k]) PIMG[k] = A[k]; })();
 /* Ticket Vintage — versión Boarding pass.
    Copia del boarding pass turquesa de Tu Itinerario (index.html), generada por pass_from_index.py: no editar a mano.
    Agregados para el boleto: pasajeros con boletos y código de reserva (it.whoHTML), franja con cabina, equipaje y
@@ -1586,7 +1586,44 @@ function pbStubRoute(J) {
   if (round) pts = [{ c: C(J[0].from) }, { fly: true }, { c: C(J[0].to) }];
   return { pts: pts, label: lbl, gap: pts.some(function (p) { return p.gap; }) };
 }
+var NV = { HEAD: '#14696D', HEADG: 'linear-gradient(90deg,#0F5A5E,#1F8287)', BAR: 'background:#1E7F83;background-image:linear-gradient(90deg,#17696D,#2A9498);', STUB: '#15696D', STUBG: 'linear-gradient(180deg,#1C7F83,#0E5357)', BG: '#FBF8F2', BD: '#E6E0D1', GOLD: '#E8C66A', GOLD2: '#F5DEA0' };
+function pbNavLay(lay) {
+  var chg = lay.flags.indexOf('change') >= 0, line = '<td width="50%" style="width:50%;padding:0;vertical-align:middle"><div style="height:1px;font-size:1px;line-height:1px;background:#9FD3D3">&nbsp;</div></td>';
+  return '<table width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:8px 0 0"><tr>' + line +
+    '<td style="padding:0 14px;vertical-align:middle;white-space:nowrap"><table cellspacing="0" cellpadding="0" border="0" bgcolor="#DDF1F0" style="border-collapse:separate;background:#DDF1F0;border-radius:12px"><tr><td style="' + F + 'padding:4px 18px;font-size:12px;letter-spacing:1px;color:#1A5E62;white-space:nowrap"><b>TRÁNSITO:</b>&nbsp; <b style="font-size:13px;letter-spacing:0.3px">' + HV.fmtDur(lay.min) + '</b>' + (chg ? ' · <span style="color:' + PB.ORG + ';font-weight:bold">cambia de aeropuerto</span>' : '') + '</td></tr></table></td>' + line + '</tr></table>';
+}
+function pbNavWrap(body, J, o, compact) {
+  var R = pbStubRoute(J), W = 280, noHdr = o.hdr === false, noStub = o.stub === false, many = R.pts.length > 5, c1 = compact === 1;
+  body = pbHV(body).split('bgcolor="#59B9BF" style="border-collapse:separate;background:#59B9BF;').join('bgcolor="#1E7F83" style="border-collapse:separate;' + NV.BAR);
+  var route = '';
+  R.pts.forEach(function (p) {
+    if (p.c) route += '<div style="' + F + 'font-size:' + (many ? 12 : 13) + 'px;font-weight:bold;letter-spacing:2px;color:#FFFFFF;text-transform:uppercase;line-height:1.25">' + esc(p.c) + '</div>';
+    else if (p.fly) route += pbImg('pass-plane-white.png', o, many ? 14 : 18, many ? 14 : 18, 'margin:' + (many ? 3 : 5) + 'px auto');
+    else route += '<div style="' + F + 'font-size:' + (many ? 15 : 17) + 'px;font-weight:bold;color:' + NV.GOLD + ';line-height:1;margin:' + (many ? 3 : 5) + 'px auto">//</div>';
+  });
+  if (R.label) route += '<div style="' + F + 'font-size:9.5px;letter-spacing:2px;color:#BFE3E2;margin-top:8px;white-space:nowrap">' + R.label + '</div>';
+  var rule = '<table align="center" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:' + (c1 ? 12 : 16) + 'px auto"><tr><td width="200" height="1" bgcolor="#5FA9AB" style="width:200px;height:1px;background:#5FA9AB;font-size:1px;line-height:1px">&nbsp;</td></tr></table>';
+  var stub = pbImg('nav-estrella.png', o, c1 ? 180 : 220, c1 ? 83 : 101, 'margin:0 auto') +
+    '<div style="' + F + 'font-size:' + (c1 ? 22 : 25) + 'px;font-style:italic;font-weight:bold;color:#FFFFFF;line-height:1.15;margin-top:' + (c1 ? 4 : 8) + 'px;text-align:center;white-space:nowrap;text-shadow:0 1px 2px rgba(4,40,42,0.35)">Felices fiestas<br>y buen viaje</div>' +
+    pbImg('nav-subrayado.png', o, 190, 10, 'margin:6px auto 0') + rule + route +
+    pbImg('nav-barcode.png', o, 170, 26, 'margin:' + (c1 ? 14 : 18) + 'px auto 0');
+  var tag = '<td style="padding:0 10px;vertical-align:middle;font-size:14px;color:' + NV.GOLD + '">&#10022;</td>';
+  var head = '<table width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse"><tr>' +
+    '<td style="padding:12px 18px 12px 22px;vertical-align:middle;width:175px"><img src="' + pimg('nav-logo-blanco.png', o) + '" alt="Hiperviajes" width="175" height="48" style="display:block;width:175px;min-width:175px;max-width:none;height:auto;border:0"></td>' +
+    '<td style="padding:0;vertical-align:middle"><table cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse"><tr>' +
+    '<td width="1" style="width:1px;padding:0;vertical-align:middle"><div style="width:1px;height:34px;background:#8CC7C8;font-size:1px;line-height:1px">&nbsp;</div></td>' +
+    '<td style="' + F + 'padding:0 6px 0 20px;vertical-align:middle;font-size:23px;font-weight:bold;color:#FFFFFF;white-space:nowrap">Tu Itinerario</td>' + tag +
+    '<td style="padding:0;vertical-align:middle"><table cellspacing="0" cellpadding="0" border="0" style="border-collapse:separate;border:1.5px solid ' + NV.GOLD + ';border-radius:14px"><tr><td style="' + F + 'padding:3px 14px;font-size:13px;font-style:italic;font-weight:bold;color:' + NV.GOLD2 + ';white-space:nowrap">Edición Fiestas</td></tr></table></td>' + tag +
+    '</tr></table></td>' + (noStub ? '<td align="right" style="padding:12px 22px;vertical-align:middle;text-align:right"><table align="right" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse"><tr><td style="' + F + 'padding:0 12px 0 0;vertical-align:middle;font-size:12px;letter-spacing:4px;color:#FFFFFF;white-space:nowrap;font-weight:bold">BOARDING PASS</td><td style="padding:0;vertical-align:middle">' + pbImg('pass-plane-white.png', o, 22, 22) + '</td></tr></table></td>' : '') + '</tr></table>';
+  var dash = 'border-left:2px dashed #7FC1C2;', HB = 'background:' + NV.HEAD + ';background-image:' + NV.HEADG + ';';
+  return '<table class="tt" cellspacing="0" cellpadding="0" border="0" style="border-collapse:separate;margin:0">' +
+    (noHdr ? '' : '<tr><td bgcolor="' + NV.HEAD + '" style="' + HB + 'border-radius:' + (noStub ? '16px 16px 0 0' : '16px 0 0 0') + ';padding:0">' + head + '</td>' + (noStub ? '' :
+    '<td width="' + W + '" bgcolor="' + NV.HEAD + '" style="width:' + W + 'px;min-width:' + W + 'px;background:#1F8287;' + dash + 'border-radius:0 16px 0 0;padding:12px 22px;vertical-align:middle;text-align:center"><table align="center" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:0 auto"><tr><td style="' + F + 'padding:0 12px 0 0;vertical-align:middle;font-size:12px;letter-spacing:4px;color:#FFFFFF;white-space:nowrap;font-weight:bold">BOARDING PASS</td><td style="padding:0;vertical-align:middle">' + pbImg('pass-plane-white.png', o, 22, 22) + '</td></tr></table></td>') + '</tr>') +
+    '<tr><td valign="middle" bgcolor="' + NV.BG + '" style="background:' + NV.BG + ';border:1px solid ' + NV.BD + ';' + (noHdr ? '' : 'border-top:0;') + (noStub ? '' : 'border-right:0;') + 'border-radius:' + (noStub ? (noHdr ? '16px' : '0 0 16px 16px') : (noHdr ? '16px 0 0 16px' : '0 0 0 16px')) + ';padding:16px 18px 12px;vertical-align:middle">' + body + '</td>' + (noStub ? '' :
+    '<td width="' + W + '" valign="middle" bgcolor="' + NV.STUB + '" style="width:' + W + 'px;min-width:' + W + 'px;background-color:' + NV.STUB + ';background-image:url(\'' + pimg('nav-olas.png', o) + '\'),' + NV.STUBG + ';background-repeat:no-repeat,no-repeat;background-position:center bottom,0 0;background-size:280px 75px,100% 100%;' + dash + 'border-radius:' + (noHdr ? '0 16px 16px 0' : '0 0 16px 0') + ';padding:' + (c1 ? '14px 14px 46px' : '20px 14px 64px') + ';text-align:center;vertical-align:middle">' + stub + '</td>') + '</tr></table>';
+}
 function pbStubWrap(body, J, o, compact) {
+  if (o.nav) return pbNavWrap(body, J, o, compact);
   var R = pbStubRoute(J), INK = PB.INK, dash = 'border-left:2px dashed #1AA18E;', W = 280, hv = !!o.hv, noHdr = o.hdr === false, noStub = o.stub === false; /* noStub: sin el talón derecho (código de barras y mensaje) */
   var ACC = '#148D7E', SBG = '#E4FCF9', SBD = '#D6F3F0', NAV = PB.NAVY, BBG = '#F4FEFD', sw = pimg('stub-swoosh.png', o), logo = 'pass-logo.png', lo = 'lo-hacemos.png', RULE = '#42A89C';
   if (hv) { body = pbHV(body); INK = '#1C3D3F'; ACC = '#2D8A90'; SBG = '#E1F4F5'; SBD = '#C8E7E9'; NAV = HVHEAD; BBG = '#F3FBFB'; RULE = '#59B9BF'; dash = 'border-left:2px dashed #4AADB3;'; }
@@ -1657,6 +1694,7 @@ function passA(it, calc, o) {
       '<td style="padding:0 10px 0 0;vertical-align:middle"><img src="' + pimg('pass-plane-white.png', o) + '" alt="" width="20" height="20" style="display:block;width:20px;min-width:20px;max-width:none;height:auto;border:0"></td>' +
       '<td style="' + F + 'padding:0;vertical-align:middle;font-size:15px;color:#FFFFFF;white-space:nowrap"><b style="letter-spacing:0.6px">' + esc(lbl.toUpperCase()) + '</b>&nbsp; · &nbsp;' + '<span style="' + PB_CITY + '">' + esc(U.apCity(j.from)) + ' → ' + esc(U.apCity(j.to)) + '</span>' + '</td></tr></table></td></tr></table>';
     j.segs.forEach(function (s, k) {
+      if (o.nav && k) body += pbNavLay(j.layovers[k - 1]);
       body += '<div style="height:10px;font-size:1px;line-height:10px">&nbsp;</div>' + card(s, k < j.layovers.length ? j.layovers[k] : null);
     });
     if (j.stops > 0 && o.tot) body += '<div style="' + F + 'font-size:11.5px;color:#1F5E45;text-align:right;padding:6px 4px 0">Duración total ' + totLabel(lbl) + ': <b>' + HV.fmtDur(j.total) + '</b> <span style="color:#5E7A6E">(' + HV.fmtDur(j.flight) + ' de vuelo + ' + HV.fmtDur(j.lay) + ' de tránsito)</span></div>';
@@ -1691,7 +1729,7 @@ function passB(it, calc, o) {
       var ddl = '';
       var conn = '<div style="' + F + 'font-size:14px;color:#568F89;text-align:center">–</div>';
       if (lay) { var L = pbLay(lay, o, 13); conn = pbLab(L.t, L.c) + '<div style="height:3px;font-size:1px;line-height:3px">&nbsp;</div>' + pbIcoRow(L.ico, o, L.v) + '<div style="' + F + 'font-size:11.5px;color:' + L.c + ';padding:2px 0 0 28px">en ' + esc(U.apCity(s.to)) + '</div>'; }
-      if (k) rows += '<tr><td colspan="9" height="1" bgcolor="#E3F4F2" style="height:1px;background:#E3F4F2;padding:0;font-size:1px;line-height:1px">&nbsp;</td></tr>';
+      if (k) rows += o.nav ? '<tr><td colspan="9" style="padding:0 14px 6px">' + pbNavLay(j.layovers[k - 1]) + '</td></tr>' : '<tr><td colspan="9" height="1" bgcolor="#E3F4F2" style="height:1px;background:#E3F4F2;padding:0;font-size:1px;line-height:1px">&nbsp;</td></tr>';
       rows += '<tr>' +
         '<td width="100" style="' + F + 'width:76px;padding:12px 10px 12px 14px;vertical-align:middle;color:' + PB.INK + '">' + pbBigDate(s.depD, firstYear) + '</td>' + pbSep() +
         '<td width="190" style="width:162px;padding:12px 14px;vertical-align:middle"><table cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse"><tr><td style="padding:0 8px 0 0;vertical-align:middle">' + logoAt(s.al, o, 34) + '</td><td style="' + F + 'padding:0;vertical-align:middle;font-size:11.5px;font-weight:bold;color:' + PB.INK + ';text-transform:uppercase;letter-spacing:0.3px;line-height:1.2">' + (isWide(s.al) ? '' : esc(a.name)) + '</td></tr></table>' +
@@ -1728,7 +1766,8 @@ function passC(it, calc, o) {
     j.segs.forEach(function (s, k) {
       var a = U.alInfo(s.al), lay = k < j.layovers.length ? j.layovers[k] : null, bg = n++ % 2 ? '#FFFFFF' : '#EEFDFB';
       var info = pbIcoRow('ic-clock.png', o, pbLab('Duración', PB.NAVY) + '<b style="font-size:14px;color:' + PB.INK + '">' + HV.fmtDur(s.dur) + '</b>');
-      /* sin tránsito en boarding pass */
+      /* sin tránsito en boarding pass (salvo Navidad) */
+      if (o.nav && k) body += pbNavLay(j.layovers[k - 1]) + '<div style="height:7px;font-size:1px;line-height:7px">&nbsp;</div>';
       body += '<table width="801" cellspacing="0" cellpadding="0" border="0" bgcolor="' + bg + '" style="width:801px;table-layout:fixed;border-collapse:separate;background:' + bg + ';border:1px solid #DCF3F1;border-radius:10px"><tr>' +
         '<td width="112" style="' + F + 'width:92px;padding:10px 10px 10px 14px;vertical-align:middle;font-size:13.5px;line-height:1.3;color:' + PB.INK + '">' + pbBigDate(s.depD, firstYear) + '</td>' + pbSep() +
         '<td width="160" style="width:136px;padding:10px 12px;vertical-align:middle"><table align="center" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:0 auto"><tr><td style="padding:0 9px 0 0;vertical-align:middle">' + logoAt(s.al, o, 32) + '</td><td style="' + F + 'padding:0;vertical-align:middle;font-size:11px;font-weight:bold;color:' + PB.INK + ';text-transform:uppercase;letter-spacing:0.3px;line-height:1.2">' + (isWide(s.al) ? '' : esc(a.name)) + '</td></tr></table></td>' + pbSep() +
@@ -1771,9 +1810,9 @@ return { html: passHTML, PB: PB, F: F, pbLab: pbLab, pbSep: pbSep, paxGrid: paxG
   ];
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  /* diseño: 'vintage' (el de siempre) o 'pass' (boarding pass como el de Tu Itinerario); el navegador recuerda el último */
+  /* diseño: 'vintage' (el de siempre), 'pass' (boarding pass como el de Tu Itinerario) o 'passnav' (boarding pass edición Fiestas); el navegador recuerda el último */
   var st = { r: null, file: '', sel: {}, mode: 'joint', dest: '', photos: [], err: '', lib: '', libData: {}, libErr: {}, bagOpt: '',
-    design: lsGet('tv_design') === 'pass' ? 'pass' : 'vintage', bpHdr: lsGet('tv_bp_hdr') !== '0', bpStub: lsGet('tv_bp_stub') !== '0' };
+    design: lsGet('tv_design') === 'pass' || lsGet('tv_design') === 'passnav' ? lsGet('tv_design') : 'vintage', bpHdr: lsGet('tv_bp_hdr') !== '0', bpStub: lsGet('tv_bp_stub') !== '0' };
   if (typeof APX !== 'undefined') { Object.keys(HV.AP).forEach(function (c) { HV.AP[c].cur = true; }); Object.keys(APX).forEach(function (tz) { APX[tz].split(';').forEach(function (e) { var p = e.split('|'); if (!HV.AP[p[0]]) HV.AP[p[0]] = { c: p[1], n: p[2] || '', tz: tz }; }); }); }
 
   function $(id) { return document.getElementById(id); }
@@ -1973,7 +2012,7 @@ return { html: passHTML, PB: PB, F: F, pbLab: pbLab, pbSep: pbSep, paxGrid: paxG
       if (!s.cabin) m.push('Vuelo ' + tag + ': falta la cabina.');
     });
     if (!st.dest.trim()) m.push('Falta el destino.');
-    var le = st.design !== 'pass' && !st.photos.length && curLib(); if (le && !st.libData[le.f] && !st.libErr[le.f]) m.push('Cargando la foto de ' + le.n + '…');
+    var le = st.design === 'vintage' && !st.photos.length && curLib(); if (le && !st.libData[le.f] && !st.libErr[le.f]) m.push('Cargando la foto de ' + le.n + '…');
     return m;
   }
   function segDur(s) { var a = utc(s.depDate, s.depTime, s.from.code), b = utc(s.arrDate, s.arrTime, s.to.code); return a != null && b != null ? b - a : s.durMin; }
@@ -2070,7 +2109,7 @@ return { html: passHTML, PB: PB, F: F, pbLab: pbLab, pbSep: pbSep, paxGrid: paxG
       '<div style="' + F + 'font-size:21px;font-weight:bold;color:' + INK + ';letter-spacing:1px;line-height:1.25;white-space:nowrap">' + esc(r.gdsLoc) + '</div>' +
       (locAl.length ? '<div style="' + F + 'font-size:11.5px;color:' + MUT + ';line-height:1.35">' + locAl.map(function (a) { return esc((a.al || a.name) + ' ' + a.loc); }).join(' · ') + '</div>' : '') + '</td></tr></table>';
     var item = function (l, v, wrap) { return '<td style="' + F + 'padding:0 24px 0 0;vertical-align:middle;font-size:12.5px;color:' + INK + ';line-height:1.35;' + (wrap ? '' : 'white-space:nowrap') + '"><span style="font-size:9.5px;letter-spacing:1px;color:' + PB.LBL + ';text-transform:uppercase;white-space:nowrap">' + l + '</span>&nbsp;&nbsp;' + v + '</td>'; };
-    var o = { hv: true, urls: '', cs: true, tot: false, hdr: st.bpHdr, stub: st.bpStub,
+    var o = { hv: true, nav: st.design === 'passnav', urls: '', cs: true, tot: false, hdr: st.bpHdr, stub: st.bpStub,
       // franja debajo de cada vuelo: cabina, equipaje y asientos
       extra: function (c) {
         var s = segs[c.i], t = '';
@@ -2094,7 +2133,7 @@ return { html: passHTML, PB: PB, F: F, pbLab: pbLab, pbSep: pbSep, paxGrid: paxG
     return '<div class="tv-doc bp">' + TVPASS.html(it, calc, o) + '</div>';
   }
   function docFor(P) {
-    if (st.design !== 'pass') return docHTML(P);
+    if (st.design === 'vintage') return docHTML(P);
     try { return passDocHTML(P); } catch (e) { return '<div class="tv-doc bp"><div class="bp-wait">Completá los datos que faltan (a la izquierda) para ver el boarding pass.</div></div>'; }
   }
   function docs() {
@@ -2104,9 +2143,9 @@ return { html: passHTML, PB: PB, F: F, pbLab: pbLab, pbSep: pbSep, paxGrid: paxG
 
   /* ---------- revisión ---------- */
   function reviewHTML() {
-    var r = st.r, h = '', bp = st.design === 'pass', noBag = !st.bagOpt && !selPax().every(showBags);
+    var r = st.r, h = '', bp = st.design !== 'vintage', noBag = !st.bagOpt && !selPax().every(showBags);
     h += '<div class="rv-sec"><div class="rv-h">Documento leído</div><div class="rv-meta">' + esc(st.file) + ' · formato <b>' + esc(r.format) + '</b></div></div>';
-    h += '<div class="rv-sec"><div class="rv-h">Diseño</div><div class="seg-ctl" role="group"><button type="button" data-design="vintage"' + (bp ? '' : ' aria-pressed="true"') + '>Ticket Vintage</button><button type="button" data-design="pass"' + (bp ? ' aria-pressed="true"' : '') + '>Boarding pass</button></div>' +
+    h += '<div class="rv-sec"><div class="rv-h">Diseño</div><div class="seg-ctl" role="group"><button type="button" data-design="vintage"' + (bp ? '' : ' aria-pressed="true"') + '>Ticket Vintage</button><button type="button" data-design="pass"' + (st.design === 'pass' ? ' aria-pressed="true"' : '') + '>Boarding pass</button><button type="button" data-design="passnav"' + (st.design === 'passnav' ? ' aria-pressed="true"' : '') + '>Boarding pass Fiestas</button></div>' +
       (bp ? '<label class="chk"><input type="checkbox" data-bp="hdr"' + (st.bpHdr ? ' checked' : '') + '> Encabezado «Tu Itinerario by Hiperviajes»</label><label class="chk"><input type="checkbox" data-bp="stub"' + (st.bpStub ? ' checked' : '') + '> Talón con código de barras y saludo</label>' : '') + '</div>';
     h += '<div class="rv-sec"><div class="rv-h">Reserva</div><label>Código de reserva<input data-f="gds" value="' + esc(r.gdsLoc || '') + '"></label>' +
       (r.airlineLocs.length ? '<div class="rv-meta">Localizador de aerolínea: ' + r.airlineLocs.map(function (a) { return esc((a.al || a.name) + ' ' + a.loc); }).join(' · ') + '</div>' : '') +

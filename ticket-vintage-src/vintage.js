@@ -19,9 +19,9 @@
   ];
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  /* diseño: 'vintage' (el de siempre) o 'pass' (boarding pass como el de Tu Itinerario); el navegador recuerda el último */
+  /* diseño: 'vintage' (el de siempre), 'pass' (boarding pass como el de Tu Itinerario) o 'passnav' (boarding pass edición Fiestas); el navegador recuerda el último */
   var st = { r: null, file: '', sel: {}, mode: 'joint', dest: '', photos: [], err: '', lib: '', libData: {}, libErr: {}, bagOpt: '',
-    design: lsGet('tv_design') === 'pass' ? 'pass' : 'vintage', bpHdr: lsGet('tv_bp_hdr') !== '0', bpStub: lsGet('tv_bp_stub') !== '0' };
+    design: lsGet('tv_design') === 'pass' || lsGet('tv_design') === 'passnav' ? lsGet('tv_design') : 'vintage', bpHdr: lsGet('tv_bp_hdr') !== '0', bpStub: lsGet('tv_bp_stub') !== '0' };
   if (typeof APX !== 'undefined') { Object.keys(HV.AP).forEach(function (c) { HV.AP[c].cur = true; }); Object.keys(APX).forEach(function (tz) { APX[tz].split(';').forEach(function (e) { var p = e.split('|'); if (!HV.AP[p[0]]) HV.AP[p[0]] = { c: p[1], n: p[2] || '', tz: tz }; }); }); }
 
   function $(id) { return document.getElementById(id); }
@@ -221,7 +221,7 @@
       if (!s.cabin) m.push('Vuelo ' + tag + ': falta la cabina.');
     });
     if (!st.dest.trim()) m.push('Falta el destino.');
-    var le = st.design !== 'pass' && !st.photos.length && curLib(); if (le && !st.libData[le.f] && !st.libErr[le.f]) m.push('Cargando la foto de ' + le.n + '…');
+    var le = st.design === 'vintage' && !st.photos.length && curLib(); if (le && !st.libData[le.f] && !st.libErr[le.f]) m.push('Cargando la foto de ' + le.n + '…');
     return m;
   }
   function segDur(s) { var a = utc(s.depDate, s.depTime, s.from.code), b = utc(s.arrDate, s.arrTime, s.to.code); return a != null && b != null ? b - a : s.durMin; }
@@ -318,7 +318,7 @@
       '<div style="' + F + 'font-size:21px;font-weight:bold;color:' + INK + ';letter-spacing:1px;line-height:1.25;white-space:nowrap">' + esc(r.gdsLoc) + '</div>' +
       (locAl.length ? '<div style="' + F + 'font-size:11.5px;color:' + MUT + ';line-height:1.35">' + locAl.map(function (a) { return esc((a.al || a.name) + ' ' + a.loc); }).join(' · ') + '</div>' : '') + '</td></tr></table>';
     var item = function (l, v, wrap) { return '<td style="' + F + 'padding:0 24px 0 0;vertical-align:middle;font-size:12.5px;color:' + INK + ';line-height:1.35;' + (wrap ? '' : 'white-space:nowrap') + '"><span style="font-size:9.5px;letter-spacing:1px;color:' + PB.LBL + ';text-transform:uppercase;white-space:nowrap">' + l + '</span>&nbsp;&nbsp;' + v + '</td>'; };
-    var o = { hv: true, urls: '', cs: true, tot: false, hdr: st.bpHdr, stub: st.bpStub,
+    var o = { hv: true, nav: st.design === 'passnav', urls: '', cs: true, tot: false, hdr: st.bpHdr, stub: st.bpStub,
       // franja debajo de cada vuelo: cabina, equipaje y asientos
       extra: function (c) {
         var s = segs[c.i], t = '';
@@ -342,7 +342,7 @@
     return '<div class="tv-doc bp">' + TVPASS.html(it, calc, o) + '</div>';
   }
   function docFor(P) {
-    if (st.design !== 'pass') return docHTML(P);
+    if (st.design === 'vintage') return docHTML(P);
     try { return passDocHTML(P); } catch (e) { return '<div class="tv-doc bp"><div class="bp-wait">Completá los datos que faltan (a la izquierda) para ver el boarding pass.</div></div>'; }
   }
   function docs() {
@@ -352,9 +352,9 @@
 
   /* ---------- revisión ---------- */
   function reviewHTML() {
-    var r = st.r, h = '', bp = st.design === 'pass', noBag = !st.bagOpt && !selPax().every(showBags);
+    var r = st.r, h = '', bp = st.design !== 'vintage', noBag = !st.bagOpt && !selPax().every(showBags);
     h += '<div class="rv-sec"><div class="rv-h">Documento leído</div><div class="rv-meta">' + esc(st.file) + ' · formato <b>' + esc(r.format) + '</b></div></div>';
-    h += '<div class="rv-sec"><div class="rv-h">Diseño</div><div class="seg-ctl" role="group"><button type="button" data-design="vintage"' + (bp ? '' : ' aria-pressed="true"') + '>Ticket Vintage</button><button type="button" data-design="pass"' + (bp ? ' aria-pressed="true"' : '') + '>Boarding pass</button></div>' +
+    h += '<div class="rv-sec"><div class="rv-h">Diseño</div><div class="seg-ctl" role="group"><button type="button" data-design="vintage"' + (bp ? '' : ' aria-pressed="true"') + '>Ticket Vintage</button><button type="button" data-design="pass"' + (st.design === 'pass' ? ' aria-pressed="true"' : '') + '>Boarding pass</button><button type="button" data-design="passnav"' + (st.design === 'passnav' ? ' aria-pressed="true"' : '') + '>Boarding pass Fiestas</button></div>' +
       (bp ? '<label class="chk"><input type="checkbox" data-bp="hdr"' + (st.bpHdr ? ' checked' : '') + '> Encabezado «Tu Itinerario by Hiperviajes»</label><label class="chk"><input type="checkbox" data-bp="stub"' + (st.bpStub ? ' checked' : '') + '> Talón con código de barras y saludo</label>' : '') + '</div>';
     h += '<div class="rv-sec"><div class="rv-h">Reserva</div><label>Código de reserva<input data-f="gds" value="' + esc(r.gdsLoc || '') + '"></label>' +
       (r.airlineLocs.length ? '<div class="rv-meta">Localizador de aerolínea: ' + r.airlineLocs.map(function (a) { return esc((a.al || a.name) + ' ' + a.loc); }).join(' · ') + '</div>' : '') +
