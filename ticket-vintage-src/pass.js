@@ -124,13 +124,11 @@ function pbNavWrap(body, J, o, compact) {
     '<div style="' + F + 'font-size:' + (c1 ? 22 : 25) + 'px;font-style:italic;font-weight:bold;color:#FFFFFF;line-height:1.15;margin-top:' + (c1 ? 4 : 8) + 'px;text-align:center;white-space:nowrap;text-shadow:0 1px 2px rgba(4,40,42,0.35)">Felices fiestas<br>y buen viaje</div>' +
     pbImg('nav-subrayado.png', o, 190, 10, 'margin:6px auto 0') + rule + route +
     pbImg('nav-barcode.png', o, 170, 26, 'margin:' + (c1 ? 14 : 18) + 'px auto 0');
-  var tag = '<td style="padding:0 10px;vertical-align:middle;font-size:14px;color:' + NV.GOLD + '">&#10022;</td>';
   var head = '<table width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse"><tr>' +
     '<td style="padding:12px 18px 12px 22px;vertical-align:middle;width:175px"><img src="' + pimg('nav-logo-blanco.png', o) + '" alt="Hiperviajes" width="175" height="48" style="display:block;width:175px;min-width:175px;max-width:none;height:auto;border:0"></td>' +
     '<td style="padding:0;vertical-align:middle"><table cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse"><tr>' +
     '<td width="1" style="width:1px;padding:0;vertical-align:middle"><div style="width:1px;height:34px;background:#8CC7C8;font-size:1px;line-height:1px">&nbsp;</div></td>' +
-    '<td style="' + F + 'padding:0 6px 0 20px;vertical-align:middle;font-size:23px;font-weight:bold;color:#FFFFFF;white-space:nowrap">Tu Itinerario</td>' + tag +
-    '<td style="padding:0;vertical-align:middle"><table cellspacing="0" cellpadding="0" border="0" style="border-collapse:separate;border:1.5px solid ' + NV.GOLD + ';border-radius:14px"><tr><td style="' + F + 'padding:3px 14px;font-size:13px;font-style:italic;font-weight:bold;color:' + NV.GOLD2 + ';white-space:nowrap">Edición Fiestas</td></tr></table></td>' + tag +
+    '<td style="' + F + 'padding:0 6px 0 20px;vertical-align:middle;font-size:23px;font-weight:bold;color:#FFFFFF;white-space:nowrap">Tu Itinerario</td>' +
     '</tr></table></td>' + (noStub ? '<td align="right" style="padding:12px 22px;vertical-align:middle;text-align:right"><table align="right" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse"><tr><td style="' + F + 'padding:0 12px 0 0;vertical-align:middle;font-size:12px;letter-spacing:4px;color:#FFFFFF;white-space:nowrap;font-weight:bold">BOARDING PASS</td><td style="padding:0;vertical-align:middle">' + pbImg('pass-plane-white.png', o, 22, 22) + '</td></tr></table></td>' : '') + '</tr></table>';
   var dash = 'border-left:2px dashed #7FC1C2;', HB = 'background:' + NV.HEAD + ';background-image:' + NV.HEADG + ';';
   return '<table class="tt" cellspacing="0" cellpadding="0" border="0" style="border-collapse:separate;margin:0">' +
