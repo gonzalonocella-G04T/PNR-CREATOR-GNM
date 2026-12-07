@@ -1673,7 +1673,7 @@ function pbNavTVWrap(body, J, o, compact) {
   var k = Math.max(0.5, Math.min(1, (avail - FIX - ng * GAP0) / 260));
   var left = avail - FIX - 260 * k - ng * GAP0;
   var gap = Math.round(GAP0 + Math.max(0, Math.min(left / ng, 22)));
-  var tw = Math.round(220 * k), th = Math.round(190 * k), fs = Math.round(30 * k);
+  var tw = Math.round(236 * k), th = Math.round(187 * k), fs = Math.round(30 * k); /* árbol con base ancha (casi todo el talón) */
   var stub = '<table align="center" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:0 auto"><tr><td style="' + F + 'padding:0 12px 0 0;vertical-align:middle;font-size:13px;letter-spacing:4px;color:#FFFFFF;white-space:nowrap;font-weight:bold">BOARDING PASS</td><td style="padding:0;vertical-align:middle">' + pbImg('pass-plane-white.png', o, 22, 22) + '</td></tr></table>' +
     sp(gap) + rule + sp(gap) + pbImg('navtv-arbol.png', o, tw, th, 'margin:0 auto') +
     '<div style="' + F + 'font-size:' + fs + 'px;font-style:italic;font-weight:bold;color:#FFFFFF;line-height:1.12;margin-top:' + Math.round(2 * k) + 'px;text-align:center;white-space:nowrap;text-shadow:0 1px 2px rgba(0,30,15,0.4)">Felices fiestas<br>y buen viaje</div>' +
