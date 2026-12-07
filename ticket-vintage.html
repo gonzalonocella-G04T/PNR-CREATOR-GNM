@@ -1480,7 +1480,7 @@ if (typeof module !== 'undefined') module.exports = pdfLines;
   root.TV = { parseTicket: parseTicket, resolveAirport: resolveAirport, titleName: titleName, samePax: samePax, detect: detect };
 })(typeof window !== 'undefined' ? window : global);
 /* Ticket Vintage — imágenes turquesa del boarding pass (copiadas de index.html por pass_from_index.py). */
-(function () { var A = {"barcode-tq.png": "./img/barcode-tq.png", "dots-plane-tq.png": "./img/dots-plane-tq.png", "ic-clock-tq.png": "./img/ic-clock-tq.png", "ic-plane-cyan-tq.png": "./img/ic-plane-cyan-tq.png", "lo-hacemos-tq.png": "./img/lo-hacemos-tq.png", "pass-arrow-tq.png": "./img/pass-arrow-tq.png", "pass-logo-tq.png": "./img/pass-logo-tq.png", "pass-plane-navy-tq.png": "./img/pass-plane-navy-tq.png", "stub-map-tq.png": "./img/stub-map-tq.png", "stub-swoosh-tq.png": "./img/stub-swoosh-tq.png", "stub-trail-tq.png": "./img/stub-trail-tq.png", "dots-plane-white.png": "./img/dots-plane-white.png", "nav-barcode.png": "./img/nav-barcode.png", "nav-estrella.png": "./img/nav-estrella.png", "nav-logo-blanco.png": "./img/nav-logo-blanco.png", "nav-mapa.png": "./img/nav-mapa.png", "nav-olas.png": "./img/nav-olas.png", "nav-pino.png": "./img/nav-pino.png", "nav-subrayado.png": "./img/nav-subrayado.png", "navtv-arbol.png": "./img/navtv-arbol.png", "navtv-avion.png": "./img/navtv-avion.png", "navtv-guion.png": "./img/navtv-guion.png", "navtv-logo.png": "./img/navtv-logo.png", "navtv-rama-izq.png": "./img/navtv-rama-izq.png", "navtv-rama-lazo.png": "./img/navtv-rama-lazo.png", "navtv-rama-talon-abajo.png": "./img/navtv-rama-talon-abajo.png", "navtv-rama-talon-arriba.png": "./img/navtv-rama-talon-arriba.png"}; for (var k in A) if (!PIMG[k]) PIMG[k] = A[k]; })();
+(function () { var A = {"barcode-tq.png": "./img/barcode-tq.png", "dots-plane-tq.png": "./img/dots-plane-tq.png", "ic-clock-tq.png": "./img/ic-clock-tq.png", "ic-plane-cyan-tq.png": "./img/ic-plane-cyan-tq.png", "lo-hacemos-tq.png": "./img/lo-hacemos-tq.png", "pass-arrow-tq.png": "./img/pass-arrow-tq.png", "pass-logo-tq.png": "./img/pass-logo-tq.png", "pass-plane-navy-tq.png": "./img/pass-plane-navy-tq.png", "stub-map-tq.png": "./img/stub-map-tq.png", "stub-swoosh-tq.png": "./img/stub-swoosh-tq.png", "stub-trail-tq.png": "./img/stub-trail-tq.png", "dots-plane-white.png": "./img/dots-plane-white.png", "nav-barcode.png": "./img/nav-barcode.png", "nav-estrella.png": "./img/nav-estrella.png", "nav-logo-blanco.png": "./img/nav-logo-blanco.png", "nav-mapa.png": "./img/nav-mapa.png", "nav-olas.png": "./img/nav-olas.png", "nav-pino.png": "./img/nav-pino.png", "nav-subrayado.png": "./img/nav-subrayado.png", "navtv-arbol.png": "./img/navtv-arbol.png", "navtv-avion.png": "./img/navtv-avion.png", "navtv-esq-izq.png": "./img/navtv-esq-izq.png", "navtv-esq-lazo.png": "./img/navtv-esq-lazo.png", "navtv-esq-talon-abajo.png": "./img/navtv-esq-talon-abajo.png", "navtv-esq-talon-arriba.png": "./img/navtv-esq-talon-arriba.png", "navtv-guion.png": "./img/navtv-guion.png", "navtv-logo.png": "./img/navtv-logo.png"}; for (var k in A) if (!PIMG[k]) PIMG[k] = A[k]; })();
 /* Ticket Vintage — versión Boarding pass.
    Copia del boarding pass turquesa de Tu Itinerario (index.html), generada por pass_from_index.py: no editar a mano.
    Agregados para el boleto: pasajeros con boletos y código de reserva (it.whoHTML), franja con cabina, equipaje y
@@ -1650,6 +1650,7 @@ function pbNavTVWrap(body, J, o, compact) {
   var R = pbStubRoute(J), W = 270, noHdr = o.hdr === false, noStub = o.stub === false, many = R.pts.length > 5;
   /* cuerpo: colores del turquesa pasados a papel y dorado */
   var MAP = { '#D1EBEC': NT.CBD, '#CAE7E8': NT.CBD, '#C2E5E7': '#E8DAB2', '#F4FBFB': '#FBF5E6', '#DFEFF0': '#EEE2C2', '#ECF7F8': '#FBF5E6', '#E0F3F4': '#FBF5E6', '#FFFFFF': NT.CARD, '#9FD3D3': NT.LINE, '#DDF1F0': '#DDF1E6' };
+  if (!noHdr) body = body.replace(/^<table width="100%"([^>]*border-radius:10px;margin:0 0 12px">)/, '<table width="86%"$1');
   body = pbHV(body).replace(/#[0-9A-Fa-f]{6}\b/g, function (c) { return MAP[c.toUpperCase()] || c; })
     .split('background:#DDF1E6;border-radius:12px').join('background:#DDF1E6;border:1px solid ' + NT.GOLD + ';border-radius:12px');
   var head = noHdr ? '' : '<table width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:0 0 14px"><tr>' +
@@ -1657,7 +1658,7 @@ function pbNavTVWrap(body, J, o, compact) {
     '<td width="2" style="width:2px;padding:0;vertical-align:middle"><div style="width:2px;height:48px;background:' + NT.GOLD + ';font-size:1px;line-height:1px">&nbsp;</div></td>' +
     '<td style="' + F + 'padding:0 0 0 22px;vertical-align:middle;font-size:38px;font-weight:bold;color:' + NT.INK + ';white-space:nowrap;letter-spacing:-0.5px">Tu itinerario</td>' +
     '<td width="170" style="width:170px;padding:0">&nbsp;</td></tr></table>';
-  var H = o.navH || navEstH(J), avail = H - 40, tight = avail < 300;
+  var H = o.navH || navEstH(J), avail = H - 106, tight = avail < 260;
   if (tight) many = true;
   var fsC = many ? 13 : 15, plane = many ? 16 : 20, routeH = 0, route = '';
   R.pts.forEach(function (p) {
@@ -1672,7 +1673,7 @@ function pbNavTVWrap(body, J, o, compact) {
   var bpH = 22, FIX = bpH + 1 + 17 + 2 + routeH + (tight ? 0 : 32), GAP0 = 10, ng = tight ? 4 : 6;
   var k = Math.max(0.5, Math.min(1, (avail - FIX - ng * GAP0) / 260));
   var left = avail - FIX - 260 * k - ng * GAP0;
-  var gap = Math.round(GAP0 + Math.max(0, Math.min(left / ng, 22)));
+  var gap = Math.round(GAP0 + Math.max(0, Math.min(left / ng, 30)));
   var tw = Math.round(236 * k), th = Math.round(187 * k), fs = Math.round(30 * k); /* árbol con base ancha (casi todo el talón) */
   var stub = '<table align="center" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:0 auto"><tr><td style="' + F + 'padding:0 10px 0 0;vertical-align:middle;font-size:12px;letter-spacing:3px;color:#FFFFFF;white-space:nowrap;font-weight:bold">BOARDING PASS</td><td style="padding:0;vertical-align:middle">' + pbImg('pass-plane-white.png', o, 18, 18) + '</td></tr></table>' +
     sp(gap) + rule + sp(gap) + pbImg('navtv-arbol.png', o, tw, th, 'margin:0 auto') +
@@ -1681,16 +1682,16 @@ function pbNavTVWrap(body, J, o, compact) {
     sp(gap) + rule + sp(gap) + route + (tight ? '' : sp(gap) + rule + sp(gap) + pbImg('nav-barcode.png', o, 170, 30, 'margin:0 auto'));
   /* ramas y moño arriba a la derecha (solo con encabezado) y rama abajo a la izquierda (solo con talón: sin talón ahí va el saludo) */
   var deco = [];
-  if (!noHdr) deco.push(['navtv-rama-lazo.png', 'right top', '153px 100px']); /* cabe en el alto del encabezado: no tapa el recuadro de pasajeros */
-  if (!noStub) deco.push(['navtv-rama-izq.png', 'left bottom', '84px 56px']);
+  if (!noHdr) deco.push(['navtv-esq-lazo.png', 'right top', '261px 128px']); /* esquinas tomadas de la tarjeta de referencia de Gonzalo */
+  if (!noStub) deco.push(['navtv-esq-izq.png', 'left bottom', '105px 66px']);
   var paper = 'background-color:' + NT.PAPER + ';' + (deco.length ? 'background-image:' + deco.map(function (x) { return 'url(\'' + pimg(x[0], o) + '\')'; }).join(',') + ';background-repeat:' + deco.map(function () { return 'no-repeat'; }).join(',') + ';background-position:' + deco.map(function (x) { return x[1]; }).join(',') + ';background-size:' + deco.map(function (x) { return x[2]; }).join(',') + ';' : '');
-  var stubBg = 'background-color:' + NT.STUB + ';background-image:url(\'' + pimg('navtv-rama-talon-arriba.png', o) + '\'),url(\'' + pimg('navtv-rama-talon-abajo.png', o) + '\'),' + NT.STUBG + ';background-repeat:no-repeat,no-repeat,no-repeat;background-position:right top,right bottom,0 0;background-size:60px 100px,60px 100px,100% 100%;';
+  var stubBg = 'background-color:' + NT.STUB + ';background-image:url(\'' + pimg('navtv-esq-talon-arriba.png', o) + '\'),url(\'' + pimg('navtv-esq-talon-abajo.png', o) + '\'),' + NT.STUBG + ';background-repeat:no-repeat,no-repeat,no-repeat;background-position:right top,right bottom,0 0;background-size:69px 165px,145px 100px,100% 100%;';
   return '<table class="tt" cellspacing="0" cellpadding="0" border="0" style="border-collapse:separate;margin:0"><tr>' +
     '<td valign="top" bgcolor="' + NT.PAPER + '" style="' + paper + 'border:1px solid ' + NT.LINE + ';' + (noStub ? '' : 'border-right:0;') + 'border-radius:' + (noStub ? '18px' : '18px 0 0 18px') + ';padding:12px 12px 16px;vertical-align:top">' +
-    '<div style="border:1px solid ' + NT.LINE + ';border-radius:12px;padding:16px 18px ' + (noStub ? 14 : 44) + 'px 18px"><div data-navbody="1">' + head + body + '</div></div></td>' + (noStub ? '' :
+    '<div style="border:1px solid ' + NT.LINE + ';border-radius:12px;padding:16px 18px ' + (noStub ? 14 : 56) + 'px 18px"><div data-navbody="1">' + head + body + '</div></div></td>' + (noStub ? '' :
     /* línea de corte: imagen de guiones (el borde punteado sale corrido en la imagen descargada) */
     '<td width="2" bgcolor="' + NT.STUB + '" style="width:2px;min-width:2px;padding:0;font-size:1px;line-height:1px;background-color:' + NT.STUB + ';background-image:url(\'' + pimg('navtv-guion.png', o) + '\');background-repeat:repeat-y;background-size:2px 12px">&nbsp;</td>' +
-    '<td width="' + W + '" valign="middle" bgcolor="' + NT.STUB + '" style="width:' + W + 'px;min-width:' + W + 'px;' + stubBg + 'border-radius:0 18px 18px 0;padding:20px 16px;text-align:center;vertical-align:middle">' + stub + '</td>') + '</tr></table>';
+    '<td width="' + W + '" valign="middle" bgcolor="' + NT.STUB + '" style="width:' + W + 'px;min-width:' + W + 'px;' + stubBg + 'border-radius:0 18px 18px 0;padding:22px 16px 84px;text-align:center;vertical-align:middle">' + stub + '</td>') + '</tr></table>';
 }
 function pbStubWrap(body, J, o, compact) {
   if (o.navtv) return pbNavTVWrap(body, J, o, compact);
