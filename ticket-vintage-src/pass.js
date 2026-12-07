@@ -105,28 +105,43 @@ function pbStubRoute(J) {
 }
 var NV = { HEAD: '#1E7A70', HEADG: 'linear-gradient(90deg,#1A7066,#21857A)', BAR: 'background:#1E8587;background-image:linear-gradient(90deg,#1A7A7C,#27A2A4);', STUB: '#1F7D73', STUB2: '#1F7D73', SHEAD: '#1F7D73', BG: '#FBF8F2', BD: '#E6E0D1', GOLD: '#E8C66A', GOLD2: '#F5DEA0' };
 function navBg(o, grad) { return 'background-color:' + NV.HEAD + ';background-image:url(\'' + pimg('nav-pino.png', o) + '\')' + (grad ? ',' + NV.HEADG : '') + ';background-repeat:repeat' + (grad ? ',no-repeat' : '') + ';background-size:210px 72px' + (grad ? ',100% 100%' : '') + ';'; }
+function navEstH(J, it) {
+  var n = J.reduce(function (a, j) { return a + j.segs.length; }, 0);
+  return 30 + 34 + J.length * 52 + n * 112 + Math.max(0, n - J.length) * 44;
+}
+function navMeasure(root) { var b = root && root.querySelector('[data-navbody]'); return b ? b.offsetHeight + 28 : 0; }
 function pbNavLay(lay) {
   var chg = lay.flags.indexOf('change') >= 0, line = '<td width="50%" style="width:50%;padding:0;vertical-align:middle"><div style="height:1px;font-size:1px;line-height:1px;background:#9FD3D3">&nbsp;</div></td>';
   return '<table width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:8px 0 0"><tr>' + line +
     '<td style="padding:0 14px;vertical-align:middle;white-space:nowrap"><table cellspacing="0" cellpadding="0" border="0" bgcolor="#DDF1F0" style="border-collapse:separate;background:#DDF1F0;border-radius:12px"><tr><td style="' + F + 'padding:4px 18px;font-size:12px;letter-spacing:1px;color:#1A5E62;white-space:nowrap"><b>TRÁNSITO:</b>&nbsp; <b style="font-size:13px;letter-spacing:0.3px">' + HV.fmtDur(lay.min) + '</b>' + (chg ? ' · <span style="color:' + PB.ORG + ';font-weight:bold">cambia de aeropuerto</span>' : '') + '</td></tr></table></td>' + line + '</tr></table>';
 }
 function pbNavWrap(body, J, o, compact) {
-  var R = pbStubRoute(J), W = 280, noHdr = o.hdr === false, noStub = o.stub === false, many = R.pts.length > 5, c1 = compact === 1, cc = !!compact;
-  var tall = J.reduce(function (n, j) { return n + j.segs.length; }, 0) >= 4; /* talón alto: se suma el mapa para llenar el centro */
+  var R = pbStubRoute(J), W = 280, noHdr = o.hdr === false, noStub = o.stub === false, many = R.pts.length > 5;
   body = pbHV(body).split('bgcolor="#59B9BF" style="border-collapse:separate;background:#59B9BF;').join('bgcolor="#1E8587" style="border-collapse:separate;' + NV.BAR);
-  var route = '';
+  var H = o.navH || navEstH(J), avail = H - 36, tight = avail < 260; /* tight: un solo vuelo; ruta compacta y sin código de barras */
+  if (tight) many = true;
+  /* ruta: alto fijo según las ciudades */
+  var fsC = many ? 13 : 15, plane = many ? 16 : 20, routeH = 0, route = '';
   R.pts.forEach(function (p) {
-    if (p.c) route += '<div style="' + F + 'font-size:' + (many ? 13 : 15) + 'px;font-weight:bold;letter-spacing:3px;color:#FFFFFF;text-transform:uppercase;line-height:1.25">' + esc(p.c) + '</div>';
-    else if (p.fly) route += pbImg('pass-plane-white.png', o, many ? 16 : 20, many ? 16 : 20, 'margin:' + (many ? 3 : 5) + 'px auto');
-    else route += '<div style="' + F + 'font-size:' + (many ? 15 : 17) + 'px;font-weight:bold;color:' + NV.GOLD + ';line-height:1;margin:' + (many ? 3 : 5) + 'px auto">//</div>';
+    if (p.c) { route += '<div style="' + F + 'font-size:' + fsC + 'px;font-weight:bold;letter-spacing:3px;color:#FFFFFF;text-transform:uppercase;line-height:1.25">' + esc(p.c) + '</div>'; routeH += Math.round(fsC * 1.25); }
+    else if (p.fly) { route += pbImg('pass-plane-white.png', o, plane, plane, 'margin:' + (many ? 3 : 5) + 'px auto'); routeH += plane + (many ? 6 : 10); }
+    else { route += '<div style="' + F + 'font-size:' + (many ? 15 : 17) + 'px;font-weight:bold;color:' + NV.GOLD + ';line-height:1;margin:' + (many ? 3 : 5) + 'px auto">//</div>'; routeH += (many ? 21 : 27); }
   });
-  if (R.label) route += '<div style="' + F + 'font-size:10px;letter-spacing:2px;color:#CDEBEA;margin-top:8px;white-space:nowrap">' + R.label + '</div>';
-  var rule = function (m) { return '<table align="center" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:' + m + '"><tr><td width="220" height="1" bgcolor="' + NV.GOLD + '" style="width:220px;height:1px;background:' + NV.GOLD + ';font-size:1px;line-height:1px">&nbsp;</td></tr></table>'; };
-  /* arriba: estrella y saludo; abajo: ruta y código de barras (con varios tramos el talón es alto y así no queda un hueco arriba) */
-  var top = pbImg('nav-estrella.png', o, c1 ? 190 : cc ? 215 : 250, c1 ? 87 : cc ? 98 : 114, 'margin:0 auto') +
-    '<div style="' + F + 'font-size:' + (c1 ? 24 : cc ? 27 : 31) + 'px;font-style:italic;font-weight:bold;color:#FFFFFF;line-height:1.12;margin-top:' + (cc ? 2 : 6) + 'px;text-align:center;white-space:nowrap;text-shadow:0 1px 2px rgba(4,40,42,0.35)">Felices fiestas<br>y buen viaje</div>' +
-    pbImg('nav-subrayado.png', o, 210, 11, 'margin:6px auto 0');
-  var bot = (tall ? pbImg('nav-mapa.png', o, 211, 92, 'margin:0 auto 26px') : '') + rule('0 auto ' + (c1 ? 12 : 16) + 'px') + route + rule((c1 ? 12 : 16) + 'px auto ' + (c1 ? 12 : 16) + 'px') + pbImg('nav-barcode.png', o, 210, 32, 'margin:0 auto');
+  if (R.label) { route += '<div style="' + F + 'font-size:10px;letter-spacing:2px;color:#CDEBEA;margin-top:8px;white-space:nowrap">' + R.label + '</div>'; routeH += 21; }
+  /* estrella + saludo escalan juntos (k); el resto es fijo; el sobrante se reparte en los espacios y, si sobra mucho, entra el mapa */
+  var FIX = 17 + (tight ? 1 : 2) + routeH + (tight ? 0 : 32), GAP0 = avail < 330 ? 8 : 12, ng = tight ? 2 : 4;
+  var k = Math.max(0.55, Math.min(1, (avail - FIX - ng * GAP0) / 189));
+  var left = avail - FIX - 189 * k - ng * GAP0, map = false;
+  if (left > 170) { map = true; ng = 5; left -= 92 + GAP0; }
+  var gap = Math.round(GAP0 + Math.max(0, Math.min(left / ng, 46)));
+  var sp = function (h) { return '<div style="height:' + h + 'px;font-size:1px;line-height:' + h + 'px">&nbsp;</div>'; };
+  var rule = '<table align="center" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:0 auto"><tr><td width="220" height="1" bgcolor="' + NV.GOLD + '" style="width:220px;height:1px;background:' + NV.GOLD + ';font-size:1px;line-height:1px">&nbsp;</td></tr></table>';
+  var fs = Math.round(31 * k), sw = Math.round(250 * k), sh = Math.round(114 * k);
+  var stub = pbImg('nav-estrella.png', o, sw, sh, 'margin:0 auto') +
+    '<div style="' + F + 'font-size:' + fs + 'px;font-style:italic;font-weight:bold;color:#FFFFFF;line-height:1.12;margin-top:' + Math.round(6 * k) + 'px;text-align:center;white-space:nowrap;text-shadow:0 1px 2px rgba(4,40,42,0.35)">Felices fiestas<br>y buen viaje</div>' +
+    pbImg('nav-subrayado.png', o, Math.max(170, Math.round(210 * k)), 11, 'margin:6px auto 0') +
+    (map ? sp(gap) + pbImg('nav-mapa.png', o, 211, 92, 'margin:0 auto') : '') +
+    sp(gap) + rule + sp(gap) + route + (tight ? '' : sp(gap) + rule + sp(gap) + pbImg('nav-barcode.png', o, 210, 32, 'margin:0 auto'));
   var head = '<table width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse"><tr>' +
     '<td style="padding:12px 18px 12px 22px;vertical-align:middle;width:175px"><img src="' + pimg('nav-logo-blanco.png', o) + '" alt="Hiperviajes" width="175" height="48" style="display:block;width:175px;min-width:175px;max-width:none;height:auto;border:0"></td>' +
     '<td style="padding:0;vertical-align:middle"><table cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse"><tr>' +
@@ -137,10 +152,8 @@ function pbNavWrap(body, J, o, compact) {
   return '<table class="tt" cellspacing="0" cellpadding="0" border="0" style="border-collapse:separate;margin:0">' +
     (noHdr ? '' : '<tr><td bgcolor="' + NV.HEAD + '" style="' + HB + 'border-radius:' + (noStub ? '16px 16px 0 0' : '16px 0 0 0') + ';padding:0">' + head + '</td>' + (noStub ? '' :
     '<td width="' + W + '" bgcolor="' + NV.SHEAD + '" style="width:' + W + 'px;min-width:' + W + 'px;' + SB + dash + 'border-radius:0 16px 0 0;padding:12px 22px;vertical-align:middle;text-align:center"><table align="center" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:0 auto"><tr><td style="' + F + 'padding:0 12px 0 0;vertical-align:middle;font-size:12px;letter-spacing:4px;color:#FFFFFF;white-space:nowrap;font-weight:bold">BOARDING PASS</td><td style="padding:0;vertical-align:middle">' + pbImg('pass-plane-white.png', o, 22, 22) + '</td></tr></table></td>') + '</tr>') +
-    /* cuerpo a lo alto de dos filas del talón: arriba la estrella y el saludo, abajo la ruta y el código de barras */
-    '<tr><td' + (noStub ? '' : ' rowspan="2"') + ' valign="middle" bgcolor="' + NV.BG + '" style="background:' + NV.BG + ';border:1px solid ' + NV.BD + ';' + (noHdr ? '' : 'border-top:0;') + (noStub ? '' : 'border-right:0;') + 'border-radius:' + (noStub ? (noHdr ? '16px' : '0 0 16px 16px') : (noHdr ? '16px 0 0 16px' : '0 0 0 16px')) + ';padding:16px 18px 12px;vertical-align:middle">' + body + '</td>' + (noStub ? '</tr>' :
-    '<td width="' + W + '" valign="top" bgcolor="' + NV.STUB + '" style="width:' + W + 'px;min-width:' + W + 'px;' + SB + 'box-shadow:0 2px 0 ' + NV.STUB2 + ';' + dash + 'border-radius:' + (noHdr ? '0 16px 0 0' : '0') + ';padding:' + (cc ? '14px 14px 0' : '22px 14px 0') + ';text-align:center;vertical-align:top">' + top + '</td></tr>' +
-    '<tr><td width="' + W + '" valign="bottom" bgcolor="' + NV.STUB2 + '" style="width:' + W + 'px;min-width:' + W + 'px;' + SB + dash + 'border-radius:0 0 16px 0;padding:' + (c1 ? '12px 14px 22px' : cc ? '14px 14px 24px' : '22px 14px 28px') + ';text-align:center;vertical-align:bottom">' + bot + '</td></tr>') + '</table>';
+    '<tr><td valign="middle" bgcolor="' + NV.BG + '" style="background:' + NV.BG + ';border:1px solid ' + NV.BD + ';' + (noHdr ? '' : 'border-top:0;') + (noStub ? '' : 'border-right:0;') + 'border-radius:' + (noStub ? (noHdr ? '16px' : '0 0 16px 16px') : (noHdr ? '16px 0 0 16px' : '0 0 0 16px')) + ';padding:16px 18px 12px;vertical-align:middle"><div data-navbody="1">' + body + '</div></td>' + (noStub ? '' :
+    '<td width="' + W + '" valign="middle" bgcolor="' + NV.STUB + '" style="width:' + W + 'px;min-width:' + W + 'px;' + SB + dash + 'border-radius:' + (noHdr ? '0 16px 16px 0' : '0 0 16px 0') + ';padding:18px 14px;text-align:center;vertical-align:middle">' + stub + '</td>') + '</tr></table>';
 }
 function pbStubWrap(body, J, o, compact) {
   if (o.nav) return pbNavWrap(body, J, o, compact);
@@ -307,5 +320,5 @@ function passHTML(it, calc, o) {
   var n = calc.segs.length;
   return n <= 2 ? passA(it, calc, o) : (n <= 4 ? passB(it, calc, o) : passC(it, calc, o));
 }
-return { html: passHTML, PB: PB, F: F, pbLab: pbLab, pbSep: pbSep, paxGrid: paxGrid };
+return { html: passHTML, PB: PB, F: F, pbLab: pbLab, pbSep: pbSep, paxGrid: paxGrid, navMeasure: navMeasure };
 })();

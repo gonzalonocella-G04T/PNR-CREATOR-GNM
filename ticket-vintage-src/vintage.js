@@ -297,7 +297,7 @@
   /* ---------- diseño Boarding pass: la misma pieza que el boarding pass turquesa de Tu Itinerario (pass.js),
      con pasajeros, boletos, código de reserva, cabina, equipaje, asientos y saludo ---------- */
   function opShown(s) { try { return !!s.opBy && !new RegExp(s.opBy.split(' ')[0], 'i').test(U.alInfo(s.al).name); } catch (e) { return !!s.opBy; } }
-  function passDocHTML(P) {
+  function passDocHTML(P, navH) {
     var r = st.r, many = P.length > 1, PB = TVPASS.PB, F = TVPASS.F, lab = TVPASS.pbLab, segs = r.segs;
     var it = { tzo: {}, segs: segs.map(function (s) { return { al: s.al, fn: s.fn, from: s.from.code, to: s.to.code, dep: s.depTime, arr: s.arrTime, date: s.depDate, arrDate: s.arrDate, cs: opShown(s), opName: s.opBy || '' }; }) };
     var calc = HV.compute(it);
@@ -318,7 +318,7 @@
       '<div style="' + F + 'font-size:21px;font-weight:bold;color:' + INK + ';letter-spacing:1px;line-height:1.25;white-space:nowrap">' + esc(r.gdsLoc) + '</div>' +
       (locAl.length ? '<div style="' + F + 'font-size:11.5px;color:' + MUT + ';line-height:1.35">' + locAl.map(function (a) { return esc((a.al || a.name) + ' ' + a.loc); }).join(' · ') + '</div>' : '') + '</td></tr></table>';
     var item = function (l, v, wrap) { return '<td style="' + F + 'padding:0 24px 0 0;vertical-align:middle;font-size:12.5px;color:' + INK + ';line-height:1.35;' + (wrap ? '' : 'white-space:nowrap') + '"><span style="font-size:9.5px;letter-spacing:1px;color:' + PB.LBL + ';text-transform:uppercase;white-space:nowrap">' + l + '</span>&nbsp;&nbsp;' + v + '</td>'; };
-    var o = { hv: true, nav: st.design === 'passnav', urls: '', cs: true, tot: false, hdr: st.bpHdr, stub: st.bpStub,
+    var o = { hv: true, nav: st.design === 'passnav', navH: navH || 0, urls: '', cs: true, tot: false, hdr: st.bpHdr, stub: st.bpStub,
       // franja debajo de cada vuelo: cabina, equipaje y asientos
       extra: function (c) {
         var s = segs[c.i], t = '';
@@ -341,9 +341,9 @@
         (st.bpStub ? '' : '<span style="font-family:\'Dancing Script\',cursive;font-weight:700;font-size:22px;color:#245356">' + esc(greet) + '</span>&nbsp;&nbsp; ') + esc(resp) + '</div>' };
     return '<div class="tv-doc bp">' + TVPASS.html(it, calc, o) + '</div>';
   }
-  function docFor(P) {
+  function docFor(P, navH) {
     if (st.design === 'vintage') return docHTML(P);
-    try { return passDocHTML(P); } catch (e) { return '<div class="tv-doc bp"><div class="bp-wait">Completá los datos que faltan (a la izquierda) para ver el boarding pass.</div></div>'; }
+    try { return passDocHTML(P, navH); } catch (e) { return '<div class="tv-doc bp"><div class="bp-wait">Completá los datos que faltan (a la izquierda) para ver el boarding pass.</div></div>'; }
   }
   function docs() {
     var P = st.r.pax.filter(function (p) { return st.sel[p.name]; });
@@ -415,6 +415,8 @@
     ['cppng', 'dlpng', 'dlpdf'].forEach(function (id) { $(id).disabled = !!m.length; });
     var D = docs();
     $('preview').innerHTML = D.length ? D.map(function (P, i) { return '<div class="pv-wrap"><div class="pv" data-i="' + i + '">' + docFor(P) + '</div></div>'; }).join('') : '';
+    /* boarding pass de Fiestas: el talón se calibra con la altura real del cuerpo de cada boleto */
+    if (st.design === 'passnav') [].forEach.call($('preview').querySelectorAll('.pv'), function (pv) { var nh = TVPASS.navMeasure(pv); if (nh) pv.innerHTML = docFor(D[+pv.getAttribute('data-i')], nh); });
     fitDest($('preview')); fitPreview();
     if (document.fonts && !renderPreview.f) { renderPreview.f = 1; document.fonts.ready.then(function () { fitDest($('preview')); fitPreview(); }); }
   }
@@ -519,7 +521,8 @@
   /* ---------- exportación ---------- */
   function capture(i) {
     return loadScript(H2C).then(function () { return document.fonts ? document.fonts.ready : null; }).then(function () {
-      var host = $('cap'); host.innerHTML = docFor(docs()[i]);
+      var host = $('cap'), P = docs()[i]; host.innerHTML = docFor(P);
+      if (st.design === 'passnav') { var nh = TVPASS.navMeasure(host); if (nh) host.innerHTML = docFor(P, nh); } /* talón de Fiestas calibrado con la altura real */
       var el = host.querySelector('.tv-doc');
       fitDest(host); inlineSvgs(el);
       var imgs = el.querySelectorAll('img');
