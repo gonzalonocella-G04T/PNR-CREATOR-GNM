@@ -1334,7 +1334,7 @@ function pbNavTVWrap(body, J, o, compact) {
     '<td style="padding:2px 18px 0 4px;vertical-align:middle;width:190px"><img src="' + pimg('navtv-logo.png', o) + '" alt="Hiperviajes" width="190" height="52" style="display:block;width:190px;min-width:190px;max-width:none;height:auto;border:0"></td>' +
     '<td width="2" style="width:2px;padding:0;vertical-align:middle"><div style="width:2px;height:48px;background:' + NT.GOLD + ';font-size:1px;line-height:1px">&nbsp;</div></td>' +
     '<td style="' + F + 'padding:0 0 0 22px;vertical-align:middle;font-size:38px;font-weight:bold;color:' + NT.INK + ';white-space:nowrap;letter-spacing:-0.5px">Tu itinerario</td>' +
-    '<td width="200" style="width:200px;padding:0">&nbsp;</td></tr></table>';
+    '<td width="170" style="width:170px;padding:0">&nbsp;</td></tr></table>';
   var H = o.navH || navEstH(J), avail = H - 40, tight = avail < 300;
   if (tight) many = true;
   var fsC = many ? 13 : 15, plane = many ? 16 : 20, routeH = 0, route = '';
@@ -1344,7 +1344,7 @@ function pbNavTVWrap(body, J, o, compact) {
     else { route += '<div style="' + F + 'font-size:' + (many ? 15 : 17) + 'px;font-weight:bold;color:' + NT.GOLD2 + ';line-height:1;margin:' + (many ? 3 : 5) + 'px auto">//</div>'; routeH += (many ? 21 : 27); }
   });
   if (R.label) { route += '<div style="' + F + 'font-size:10px;letter-spacing:2px;color:#CFE3D6;margin-top:8px;white-space:nowrap">' + R.label + '</div>'; routeH += 21; }
-  var rule = '<table align="center" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:0 auto"><tr><td width="210" height="1" bgcolor="' + NT.GOLD2 + '" style="width:210px;height:1px;background:' + NT.GOLD2 + ';font-size:1px;line-height:1px">&nbsp;</td></tr></table>';
+  var rule = '<table align="center" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:0 auto"><tr><td width="180" height="1" bgcolor="' + NT.GOLD2 + '" style="width:180px;height:1px;background:' + NT.GOLD2 + ';font-size:1px;line-height:1px">&nbsp;</td></tr></table>';
   var sp = function (h) { return '<div style="height:' + h + 'px;font-size:1px;line-height:' + h + 'px">&nbsp;</div>'; };
   /* árbol + saludo escalan (k); arriba "BOARDING PASS" y su filete; abajo ruta y código de barras */
   var bpH = 22, FIX = bpH + 1 + 17 + 2 + routeH + (tight ? 0 : 32), GAP0 = 10, ng = tight ? 4 : 6;
@@ -1352,20 +1352,20 @@ function pbNavTVWrap(body, J, o, compact) {
   var left = avail - FIX - 260 * k - ng * GAP0;
   var gap = Math.round(GAP0 + Math.max(0, Math.min(left / ng, 22)));
   var tw = Math.round(236 * k), th = Math.round(187 * k), fs = Math.round(30 * k); /* árbol con base ancha (casi todo el talón) */
-  var stub = '<table align="center" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:0 auto"><tr><td style="' + F + 'padding:0 12px 0 0;vertical-align:middle;font-size:13px;letter-spacing:4px;color:#FFFFFF;white-space:nowrap;font-weight:bold">BOARDING PASS</td><td style="padding:0;vertical-align:middle">' + pbImg('pass-plane-white.png', o, 22, 22) + '</td></tr></table>' +
+  var stub = '<table align="center" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:0 auto"><tr><td style="' + F + 'padding:0 10px 0 0;vertical-align:middle;font-size:12px;letter-spacing:3px;color:#FFFFFF;white-space:nowrap;font-weight:bold">BOARDING PASS</td><td style="padding:0;vertical-align:middle">' + pbImg('pass-plane-white.png', o, 18, 18) + '</td></tr></table>' +
     sp(gap) + rule + sp(gap) + pbImg('navtv-arbol.png', o, tw, th, 'margin:0 auto') +
     '<div style="' + F + 'font-size:' + fs + 'px;font-style:italic;font-weight:bold;color:#FFFFFF;line-height:1.12;margin-top:' + Math.round(2 * k) + 'px;text-align:center;white-space:nowrap;text-shadow:0 1px 2px rgba(0,30,15,0.4)">Felices fiestas<br>y buen viaje</div>' +
     pbImg('nav-subrayado.png', o, Math.max(160, Math.round(200 * k)), 11, 'margin:6px auto 0') +
-    sp(gap) + rule + sp(gap) + route + (tight ? '' : sp(gap) + rule + sp(gap) + pbImg('nav-barcode.png', o, 200, 32, 'margin:0 auto'));
+    sp(gap) + rule + sp(gap) + route + (tight ? '' : sp(gap) + rule + sp(gap) + pbImg('nav-barcode.png', o, 170, 30, 'margin:0 auto'));
   /* ramas y moño arriba a la derecha (solo con encabezado) y rama abajo a la izquierda (solo con talón: sin talón ahí va el saludo) */
   var deco = [];
-  if (!noHdr) deco.push(['navtv-rama-lazo.png', 'right top', '240px 157px']);
+  if (!noHdr) deco.push(['navtv-rama-lazo.png', 'right top', '153px 100px']); /* cabe en el alto del encabezado: no tapa el recuadro de pasajeros */
   if (!noStub) deco.push(['navtv-rama-izq.png', 'left bottom', '84px 56px']);
   var paper = 'background-color:' + NT.PAPER + ';' + (deco.length ? 'background-image:' + deco.map(function (x) { return 'url(\'' + pimg(x[0], o) + '\')'; }).join(',') + ';background-repeat:' + deco.map(function () { return 'no-repeat'; }).join(',') + ';background-position:' + deco.map(function (x) { return x[1]; }).join(',') + ';background-size:' + deco.map(function (x) { return x[2]; }).join(',') + ';' : '');
-  var stubBg = 'background-color:' + NT.STUB + ';background-image:url(\'' + pimg('navtv-rama-talon-arriba.png', o) + '\'),url(\'' + pimg('navtv-rama-talon-abajo.png', o) + '\'),' + NT.STUBG + ';background-repeat:no-repeat,no-repeat,no-repeat;background-position:right top,right bottom,0 0;background-size:120px 96px,120px 96px,100% 100%;';
+  var stubBg = 'background-color:' + NT.STUB + ';background-image:url(\'' + pimg('navtv-rama-talon-arriba.png', o) + '\'),url(\'' + pimg('navtv-rama-talon-abajo.png', o) + '\'),' + NT.STUBG + ';background-repeat:no-repeat,no-repeat,no-repeat;background-position:right top,right bottom,0 0;background-size:60px 100px,60px 100px,100% 100%;';
   return '<table class="tt" cellspacing="0" cellpadding="0" border="0" style="border-collapse:separate;margin:0"><tr>' +
     '<td valign="top" bgcolor="' + NT.PAPER + '" style="' + paper + 'border:1px solid ' + NT.LINE + ';' + (noStub ? '' : 'border-right:0;') + 'border-radius:' + (noStub ? '18px' : '18px 0 0 18px') + ';padding:12px 12px 16px;vertical-align:top">' +
-    '<div style="border:1px solid ' + NT.LINE + ';border-radius:12px;padding:16px 18px 14px 18px"><div data-navbody="1">' + head + body + '</div></div></td>' + (noStub ? '' :
+    '<div style="border:1px solid ' + NT.LINE + ';border-radius:12px;padding:16px 18px ' + (noStub ? 14 : 44) + 'px 18px"><div data-navbody="1">' + head + body + '</div></div></td>' + (noStub ? '' :
     /* línea de corte: imagen de guiones (el borde punteado sale corrido en la imagen descargada) */
     '<td width="2" bgcolor="' + NT.STUB + '" style="width:2px;min-width:2px;padding:0;font-size:1px;line-height:1px;background-color:' + NT.STUB + ';background-image:url(\'' + pimg('navtv-guion.png', o) + '\');background-repeat:repeat-y;background-size:2px 12px">&nbsp;</td>' +
     '<td width="' + W + '" valign="middle" bgcolor="' + NT.STUB + '" style="width:' + W + 'px;min-width:' + W + 'px;' + stubBg + 'border-radius:0 18px 18px 0;padding:20px 16px;text-align:center;vertical-align:middle">' + stub + '</td>') + '</tr></table>';
