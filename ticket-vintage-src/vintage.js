@@ -318,7 +318,7 @@
       '<div style="' + F + 'font-size:21px;font-weight:bold;color:' + INK + ';letter-spacing:1px;line-height:1.25;white-space:nowrap">' + esc(r.gdsLoc) + '</div>' +
       (locAl.length ? '<div style="' + F + 'font-size:11.5px;color:' + MUT + ';line-height:1.35">' + locAl.map(function (a) { return esc((a.al || a.name) + ' ' + a.loc); }).join(' · ') + '</div>' : '') + '</td></tr></table>';
     var item = function (l, v, wrap) { return '<td style="' + F + 'padding:0 24px 0 0;vertical-align:middle;font-size:12.5px;color:' + INK + ';line-height:1.35;' + (wrap ? '' : 'white-space:nowrap') + '"><span style="font-size:9.5px;letter-spacing:1px;color:' + PB.LBL + ';text-transform:uppercase;white-space:nowrap">' + l + '</span>&nbsp;&nbsp;' + v + '</td>'; };
-    var o = { hv: true, nav: st.design === 'passnav', navH: navH || 0, urls: '', cs: true, tot: false, hdr: st.bpHdr, stub: st.bpStub,
+    var o = { hv: true, navtv: st.design === 'passnav', navH: navH || 0, urls: '', cs: true, tot: false, hdr: st.bpHdr, stub: st.bpStub,
       // franja debajo de cada vuelo: cabina, equipaje y asientos
       extra: function (c) {
         var s = segs[c.i], t = '';

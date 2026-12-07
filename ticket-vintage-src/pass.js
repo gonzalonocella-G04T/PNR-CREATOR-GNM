@@ -156,7 +156,61 @@ function pbNavWrap(body, J, o, compact) {
     '<tr><td valign="middle" bgcolor="' + NV.BG + '" style="background:' + NV.BG + ';border:1px solid ' + NV.BD + ';' + (noHdr ? '' : 'border-top:0;') + (noStub ? '' : 'border-right:0;') + 'border-radius:' + (noStub ? (noHdr ? '16px' : '0 0 16px 16px') : (noHdr ? '16px 0 0 16px' : '0 0 0 16px')) + ';padding:16px 18px 12px;vertical-align:middle"><div data-navbody="1">' + body + '</div></td>' + (noStub ? '' :
     '<td width="' + W + '" valign="middle" bgcolor="' + NV.STUB + '" style="width:' + W + 'px;min-width:' + W + 'px;' + SB + dash + 'border-radius:' + (noHdr ? '0 16px 16px 0' : '0 0 16px 0') + ';padding:18px 14px;text-align:center;vertical-align:middle">' + stub + '</td>') + '</tr></table>';
 }
+var NT = { INK: '#0F4A3A', GOLD: '#C9A85A', GOLD2: '#E8C66A', LINE: '#D9C58C', PAPER: '#FBF6EA', CARD: '#FFFDF8', CBD: '#E6D7AE', STUB: '#0F5A3C', STUBG: 'linear-gradient(160deg,#13653F,#0C4A31)' };
+function pbNavTVBar(lbl, j, o) {
+  var line = '<td width="50%" style="width:50%;padding:0;vertical-align:middle"><div style="height:1px;font-size:1px;line-height:1px;background:' + NT.LINE + '">&nbsp;</div></td>';
+  return '<table width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:4px 0 8px"><tr>' + line +
+    '<td style="padding:0 16px;vertical-align:middle;white-space:nowrap"><table cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse"><tr><td style="padding:0 12px 0 0;vertical-align:middle">' + pbImg('navtv-avion.png', o, 26, 26) + '</td>' +
+    '<td style="' + F + 'padding:0;vertical-align:middle;white-space:nowrap;color:' + NT.INK + '"><span style="font-size:12px;font-weight:bold;letter-spacing:1.5px;color:#A8873A">' + esc(lbl.toUpperCase()) + '</span>&nbsp;&nbsp;<span style="font-size:21px;font-weight:bold">' + esc(U.apCity(j.from)) + ' → ' + esc(U.apCity(j.to)) + '</span></td></tr></table></td>' + line + '</tr></table>';
+}
+function pbNavTVWrap(body, J, o, compact) {
+  var R = pbStubRoute(J), W = 270, noHdr = o.hdr === false, noStub = o.stub === false, many = R.pts.length > 5;
+  /* cuerpo: colores del turquesa pasados a papel y dorado */
+  var MAP = { '#D1EBEC': NT.CBD, '#CAE7E8': NT.CBD, '#C2E5E7': '#E8DAB2', '#F4FBFB': '#FBF5E6', '#DFEFF0': '#EEE2C2', '#ECF7F8': '#FBF5E6', '#E0F3F4': '#FBF5E6', '#FFFFFF': NT.CARD, '#9FD3D3': NT.LINE, '#DDF1F0': '#DDF1E6' };
+  body = pbHV(body).replace(/#[0-9A-Fa-f]{6}\b/g, function (c) { return MAP[c.toUpperCase()] || c; })
+    .split('background:#DDF1E6;border-radius:12px').join('background:#DDF1E6;border:1px solid ' + NT.GOLD + ';border-radius:12px');
+  var head = noHdr ? '' : '<table width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:0 0 14px"><tr>' +
+    '<td style="padding:2px 18px 0 4px;vertical-align:middle;width:190px"><img src="' + pimg('navtv-logo.png', o) + '" alt="Hiperviajes" width="190" height="52" style="display:block;width:190px;min-width:190px;max-width:none;height:auto;border:0"></td>' +
+    '<td width="2" style="width:2px;padding:0;vertical-align:middle"><div style="width:2px;height:48px;background:' + NT.GOLD + ';font-size:1px;line-height:1px">&nbsp;</div></td>' +
+    '<td style="' + F + 'padding:0 0 0 22px;vertical-align:middle;font-size:38px;font-weight:bold;color:' + NT.INK + ';white-space:nowrap;letter-spacing:-0.5px">Tu itinerario</td>' +
+    '<td width="200" style="width:200px;padding:0">&nbsp;</td></tr></table>';
+  var H = o.navH || navEstH(J), avail = H - 40, tight = avail < 300;
+  if (tight) many = true;
+  var fsC = many ? 13 : 15, plane = many ? 16 : 20, routeH = 0, route = '';
+  R.pts.forEach(function (p) {
+    if (p.c) { route += '<div style="' + F + 'font-size:' + fsC + 'px;font-weight:bold;letter-spacing:3px;color:#FFFFFF;text-transform:uppercase;line-height:1.25">' + esc(p.c) + '</div>'; routeH += Math.round(fsC * 1.25); }
+    else if (p.fly) { route += pbImg('pass-plane-white.png', o, plane, plane, 'margin:' + (many ? 3 : 5) + 'px auto'); routeH += plane + (many ? 6 : 10); }
+    else { route += '<div style="' + F + 'font-size:' + (many ? 15 : 17) + 'px;font-weight:bold;color:' + NT.GOLD2 + ';line-height:1;margin:' + (many ? 3 : 5) + 'px auto">//</div>'; routeH += (many ? 21 : 27); }
+  });
+  if (R.label) { route += '<div style="' + F + 'font-size:10px;letter-spacing:2px;color:#CFE3D6;margin-top:8px;white-space:nowrap">' + R.label + '</div>'; routeH += 21; }
+  var rule = '<table align="center" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:0 auto"><tr><td width="210" height="1" bgcolor="' + NT.GOLD2 + '" style="width:210px;height:1px;background:' + NT.GOLD2 + ';font-size:1px;line-height:1px">&nbsp;</td></tr></table>';
+  var sp = function (h) { return '<div style="height:' + h + 'px;font-size:1px;line-height:' + h + 'px">&nbsp;</div>'; };
+  /* árbol + saludo escalan (k); arriba "BOARDING PASS" y su filete; abajo ruta y código de barras */
+  var bpH = 22, FIX = bpH + 1 + 17 + 2 + routeH + (tight ? 0 : 32), GAP0 = 10, ng = tight ? 4 : 6;
+  var k = Math.max(0.5, Math.min(1, (avail - FIX - ng * GAP0) / 260));
+  var left = avail - FIX - 260 * k - ng * GAP0;
+  var gap = Math.round(GAP0 + Math.max(0, Math.min(left / ng, 22)));
+  var tw = Math.round(220 * k), th = Math.round(190 * k), fs = Math.round(30 * k);
+  var stub = '<table align="center" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:0 auto"><tr><td style="' + F + 'padding:0 12px 0 0;vertical-align:middle;font-size:13px;letter-spacing:4px;color:#FFFFFF;white-space:nowrap;font-weight:bold">BOARDING PASS</td><td style="padding:0;vertical-align:middle">' + pbImg('pass-plane-white.png', o, 22, 22) + '</td></tr></table>' +
+    sp(gap) + rule + sp(gap) + pbImg('navtv-arbol.png', o, tw, th, 'margin:0 auto') +
+    '<div style="' + F + 'font-size:' + fs + 'px;font-style:italic;font-weight:bold;color:#FFFFFF;line-height:1.12;margin-top:' + Math.round(2 * k) + 'px;text-align:center;white-space:nowrap;text-shadow:0 1px 2px rgba(0,30,15,0.4)">Felices fiestas<br>y buen viaje</div>' +
+    pbImg('nav-subrayado.png', o, Math.max(160, Math.round(200 * k)), 11, 'margin:6px auto 0') +
+    sp(gap) + rule + sp(gap) + route + (tight ? '' : sp(gap) + rule + sp(gap) + pbImg('nav-barcode.png', o, 200, 32, 'margin:0 auto'));
+  /* ramas y moño arriba a la derecha (solo con encabezado) y rama abajo a la izquierda (solo con talón: sin talón ahí va el saludo) */
+  var deco = [];
+  if (!noHdr) deco.push(['navtv-rama-lazo.png', 'right top', '240px 157px']);
+  if (!noStub) deco.push(['navtv-rama-izq.png', 'left bottom', '84px 56px']);
+  var paper = 'background-color:' + NT.PAPER + ';' + (deco.length ? 'background-image:' + deco.map(function (x) { return 'url(\'' + pimg(x[0], o) + '\')'; }).join(',') + ';background-repeat:' + deco.map(function () { return 'no-repeat'; }).join(',') + ';background-position:' + deco.map(function (x) { return x[1]; }).join(',') + ';background-size:' + deco.map(function (x) { return x[2]; }).join(',') + ';' : '');
+  var stubBg = 'background-color:' + NT.STUB + ';background-image:url(\'' + pimg('navtv-rama-talon-arriba.png', o) + '\'),url(\'' + pimg('navtv-rama-talon-abajo.png', o) + '\'),' + NT.STUBG + ';background-repeat:no-repeat,no-repeat,no-repeat;background-position:right top,right bottom,0 0;background-size:120px 96px,120px 96px,100% 100%;';
+  return '<table class="tt" cellspacing="0" cellpadding="0" border="0" style="border-collapse:separate;margin:0"><tr>' +
+    '<td valign="top" bgcolor="' + NT.PAPER + '" style="' + paper + 'border:1px solid ' + NT.LINE + ';' + (noStub ? '' : 'border-right:0;') + 'border-radius:' + (noStub ? '18px' : '18px 0 0 18px') + ';padding:12px 12px 16px;vertical-align:top">' +
+    '<div style="border:1px solid ' + NT.LINE + ';border-radius:12px;padding:16px 18px 14px 18px"><div data-navbody="1">' + head + body + '</div></div></td>' + (noStub ? '' :
+    /* línea de corte: imagen de guiones (el borde punteado sale corrido en la imagen descargada) */
+    '<td width="2" bgcolor="' + NT.STUB + '" style="width:2px;min-width:2px;padding:0;font-size:1px;line-height:1px;background-color:' + NT.STUB + ';background-image:url(\'' + pimg('navtv-guion.png', o) + '\');background-repeat:repeat-y;background-size:2px 12px">&nbsp;</td>' +
+    '<td width="' + W + '" valign="middle" bgcolor="' + NT.STUB + '" style="width:' + W + 'px;min-width:' + W + 'px;' + stubBg + 'border-radius:0 18px 18px 0;padding:20px 16px;text-align:center;vertical-align:middle">' + stub + '</td>') + '</tr></table>';
+}
 function pbStubWrap(body, J, o, compact) {
+  if (o.navtv) return pbNavTVWrap(body, J, o, compact);
   if (o.nav) return pbNavWrap(body, J, o, compact);
   var R = pbStubRoute(J), INK = PB.INK, dash = 'border-left:2px dashed #1AA18E;', W = 280, hv = !!o.hv, noHdr = o.hdr === false, noStub = o.stub === false; /* noStub: sin el talón derecho (código de barras y mensaje) */
   var ACC = '#148D7E', SBG = '#E4FCF9', SBD = '#D6F3F0', NAV = PB.NAVY, BBG = '#F4FEFD', sw = pimg('stub-swoosh.png', o), logo = 'pass-logo.png', lo = 'lo-hacemos.png', RULE = '#42A89C';
@@ -224,11 +278,11 @@ function passA(it, calc, o) {
   }
   J.forEach(function (j, ix) {
     var lbl = jLabel(calc, ix);
-    body += '<table width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#0C7A76" style="border-collapse:separate;background:#0C7A76;background-image:linear-gradient(90deg,#0A6E6C,#17A28F);border-radius:10px"><tr><td style="padding:7px 16px"><table cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse"><tr>' +
+    body += o.navtv ? pbNavTVBar(lbl, j, o) : '<table width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#0C7A76" style="border-collapse:separate;background:#0C7A76;background-image:linear-gradient(90deg,#0A6E6C,#17A28F);border-radius:10px"><tr><td style="padding:7px 16px"><table cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse"><tr>' +
       '<td style="padding:0 10px 0 0;vertical-align:middle"><img src="' + pimg('pass-plane-white.png', o) + '" alt="" width="20" height="20" style="display:block;width:20px;min-width:20px;max-width:none;height:auto;border:0"></td>' +
       '<td style="' + F + 'padding:0;vertical-align:middle;font-size:15px;color:#FFFFFF;white-space:nowrap"><b style="letter-spacing:0.6px">' + esc(lbl.toUpperCase()) + '</b>&nbsp; · &nbsp;' + '<span style="' + PB_CITY + '">' + esc(U.apCity(j.from)) + ' → ' + esc(U.apCity(j.to)) + '</span>' + '</td></tr></table></td></tr></table>';
     j.segs.forEach(function (s, k) {
-      if (o.nav && k) body += pbNavLay(j.layovers[k - 1]);
+      if ((o.nav || o.navtv) && k) body += pbNavLay(j.layovers[k - 1]);
       body += '<div style="height:10px;font-size:1px;line-height:10px">&nbsp;</div>' + card(s, k < j.layovers.length ? j.layovers[k] : null);
     });
     if (j.stops > 0 && o.tot) body += '<div style="' + F + 'font-size:11.5px;color:#1F5E45;text-align:right;padding:6px 4px 0">Duración total ' + totLabel(lbl) + ': <b>' + HV.fmtDur(j.total) + '</b> <span style="color:#5E7A6E">(' + HV.fmtDur(j.flight) + ' de vuelo + ' + HV.fmtDur(j.lay) + ' de tránsito)</span></div>';
@@ -250,7 +304,7 @@ function passB(it, calc, o) {
   J.forEach(function (j, ix) {
     var lbl = jLabel(calc, ix), d0 = j.segs[0].depD, base = U.dayNum(d0);
     var dw = U.fmtDate(d0).split(' '), dlab = dw[0].charAt(0).toUpperCase() + dw[0].slice(1) + ', ' + dw[1] + ' ' + dw[2] + (d0.y !== firstYear ? ' ' + d0.y : '');
-    body += '<table width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#0C7A76" style="border-collapse:separate;background:#0C7A76;background-image:linear-gradient(90deg,#0A6E6C,#17A28F);border-radius:22px"><tr>' +
+    body += o.navtv ? pbNavTVBar(lbl, j, o) : '<table width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#0C7A76" style="border-collapse:separate;background:#0C7A76;background-image:linear-gradient(90deg,#0A6E6C,#17A28F);border-radius:22px"><tr>' +
       '<td style="padding:7px 18px"><table cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse"><tr><td style="padding:0 12px 0 0;vertical-align:middle">' + pbImg('pass-plane-white.png', o, 22, 22) + '</td>' +
       '<td style="' + F + 'padding:0;vertical-align:middle;font-size:15px;color:#FFFFFF;white-space:nowrap"><b style="letter-spacing:0.6px">' + esc(lbl.toUpperCase()) + '</b>&nbsp; · &nbsp;' + '<span style="' + PB_CITY + '">' + esc(U.apCity(j.from)) + ' → ' + esc(U.apCity(j.to)) + '</span>' + '</td></tr></table></td>' +
       '</tr></table>' +
@@ -263,7 +317,7 @@ function passB(it, calc, o) {
       var ddl = '';
       var conn = '<div style="' + F + 'font-size:14px;color:#568F89;text-align:center">–</div>';
       if (lay) { var L = pbLay(lay, o, 13); conn = pbLab(L.t, L.c) + '<div style="height:3px;font-size:1px;line-height:3px">&nbsp;</div>' + pbIcoRow(L.ico, o, L.v) + '<div style="' + F + 'font-size:11.5px;color:' + L.c + ';padding:2px 0 0 28px">en ' + esc(U.apCity(s.to)) + '</div>'; }
-      if (k) rows += o.nav ? '<tr><td colspan="9" style="padding:0 14px 6px">' + pbNavLay(j.layovers[k - 1]) + '</td></tr>' : '<tr><td colspan="9" height="1" bgcolor="#E3F4F2" style="height:1px;background:#E3F4F2;padding:0;font-size:1px;line-height:1px">&nbsp;</td></tr>';
+      if (k) rows += (o.nav || o.navtv) ? '<tr><td colspan="9" style="padding:0 14px 6px">' + pbNavLay(j.layovers[k - 1]) + '</td></tr>' : '<tr><td colspan="9" height="1" bgcolor="#E3F4F2" style="height:1px;background:#E3F4F2;padding:0;font-size:1px;line-height:1px">&nbsp;</td></tr>';
       rows += '<tr>' +
         '<td width="100" style="' + F + 'width:76px;padding:12px 10px 12px 14px;vertical-align:middle;color:' + PB.INK + '">' + pbBigDate(s.depD, firstYear) + '</td>' + pbSep() +
         '<td width="190" style="width:162px;padding:12px 14px;vertical-align:middle"><table cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse"><tr><td style="padding:0 8px 0 0;vertical-align:middle">' + logoAt(s.al, o, 34) + '</td><td style="' + F + 'padding:0;vertical-align:middle;font-size:11.5px;font-weight:bold;color:' + PB.INK + ';text-transform:uppercase;letter-spacing:0.3px;line-height:1.2">' + (isWide(s.al) ? '' : esc(a.name)) + '</td></tr></table>' +
@@ -292,7 +346,7 @@ function passC(it, calc, o) {
   J.forEach(function (j, ix) {
     var lbl = jLabel(calc, ix);
     var bBg = o.hv ? '#59B9BF' : '#E3FCF9';
-    body += '<table width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="' + bBg + '" style="border-collapse:separate;background:' + bBg + ';' + 'border-radius:10px"><tr>' +
+    body += o.navtv ? pbNavTVBar(lbl, j, o) : '<table width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="' + bBg + '" style="border-collapse:separate;background:' + bBg + ';' + 'border-radius:10px"><tr>' +
       '<td style="padding:8px 18px"><table cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse"><tr><td style="padding:0 14px 0 0;vertical-align:middle">' + pbImg(o.hv ? 'pass-plane-white.png' : 'ic-plane-cyan.png', o, 24, 24) + '</td>' +
       '<td style="' + F + 'padding:0;vertical-align:middle;font-size:16px;color:' + (o.hv ? '#FFFFFF;' + HVTS : PB.NAVY) + ';white-space:nowrap"><b style="letter-spacing:0.5px">' + esc(lbl.toUpperCase()) + '</b>&nbsp; · &nbsp;' + '<span style="' + PB_CITY + '">' + esc(U.apCity(j.from)) + ' → ' + esc(U.apCity(j.to)) + '</span>' + '</td></tr></table></td>' +
       '<td align="right" style="padding:8px 16px;text-align:right;vertical-align:middle">' + pbImg(o.hv ? 'dots-plane-white.png' : 'dots-plane.png', o, 150, 15, 'margin-left:auto') + '</td></tr></table>' +
@@ -301,7 +355,7 @@ function passC(it, calc, o) {
       var a = U.alInfo(s.al), lay = k < j.layovers.length ? j.layovers[k] : null, bg = n++ % 2 ? '#FFFFFF' : '#EEFDFB';
       var info = pbIcoRow('ic-clock.png', o, pbLab('Duración', PB.NAVY) + '<b style="font-size:14px;color:' + PB.INK + '">' + HV.fmtDur(s.dur) + '</b>');
       /* sin tránsito en boarding pass (salvo Navidad) */
-      if (o.nav && k) body += pbNavLay(j.layovers[k - 1]) + '<div style="height:7px;font-size:1px;line-height:7px">&nbsp;</div>';
+      if ((o.nav || o.navtv) && k) body += pbNavLay(j.layovers[k - 1]) + '<div style="height:7px;font-size:1px;line-height:7px">&nbsp;</div>';
       body += '<table width="801" cellspacing="0" cellpadding="0" border="0" bgcolor="' + bg + '" style="width:801px;table-layout:fixed;border-collapse:separate;background:' + bg + ';border:1px solid #DCF3F1;border-radius:10px"><tr>' +
         '<td width="112" style="' + F + 'width:92px;padding:10px 10px 10px 14px;vertical-align:middle;font-size:13.5px;line-height:1.3;color:' + PB.INK + '">' + pbBigDate(s.depD, firstYear) + '</td>' + pbSep() +
         '<td width="160" style="width:136px;padding:10px 12px;vertical-align:middle"><table align="center" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:0 auto"><tr><td style="padding:0 9px 0 0;vertical-align:middle">' + logoAt(s.al, o, 32) + '</td><td style="' + F + 'padding:0;vertical-align:middle;font-size:11px;font-weight:bold;color:' + PB.INK + ';text-transform:uppercase;letter-spacing:0.3px;line-height:1.2">' + (isWide(s.al) ? '' : esc(a.name)) + '</td></tr></table></td>' + pbSep() +

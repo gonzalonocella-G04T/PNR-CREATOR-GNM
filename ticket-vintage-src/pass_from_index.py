@@ -9,7 +9,7 @@ L = s.split('\n')
 start = [i for i, l in enumerate(L) if 'Tu Itinerario by Hiperviajes · versión tabla única' in l][0]
 ORDER = ['F', 'IMG_V', 'srcLogo', 'pimg', 'isWide', 'logoAt', 'apNick', 'PAX_ROWS', 'paxGrid', 'opName', 'csNote', 'jLabel', 'totLabel',
          'PB_CITY', 'HVC', 'HVHEAD', 'pbHV', 'PB', 'pbLab', 'pbSep', 'pbImg', 'pbIcoRow', 'pbOff', 'pbLay', 'pbWho',
-         'pbNote', 'pbTot', 'pbStubRoute', 'NV', 'navBg', 'navBars', 'navEstH', 'navMeasure', 'pbNavLay', 'pbNavWrap', 'pbStubWrap', 'pbBigDate', 'passA', 'passB', 'passC', 'passHTML']
+         'pbNote', 'pbTot', 'pbStubRoute', 'NV', 'navBg', 'navBars', 'navEstH', 'navMeasure', 'pbNavLay', 'pbNavWrap', 'NT', 'pbNavTVBar', 'pbNavTVWrap', 'pbStubWrap', 'pbBigDate', 'passA', 'passB', 'passC', 'passHTML']
 defs = {}
 for i in range(start, len(L)):
     l = L[i]
@@ -67,6 +67,10 @@ open(os.path.join(D, 'pass.js'), 'w', encoding='utf-8').write(head + code + tail
 m = re.search(r'PIMG\s*=\s*\{', s)
 P = dict(re.findall(r'"([A-Za-z0-9_.\-]+)":\s*"(data:image/[a-z]+;base64,[A-Za-z0-9+/=]+)"', s[m.end() - 1:]))
 want = sorted(k for k in P if k.endswith('-tq.png')) + ['dots-plane-white.png'] + sorted(k for k in P if k.startswith('nav-'))  # nav-*: boarding pass Fiestas
+# navtv-*: diseño Boarding pass Fiestas propio de Ticket Vintage (se leen de img/, no están en index.html)
+import base64, glob
+for f in sorted(glob.glob(os.path.join(D, '..', 'img', 'navtv-*.png'))):
+    k = os.path.basename(f); P[k] = 'data:image/png;base64,' + base64.b64encode(open(f, 'rb').read()).decode(); want.append(k)
 img = '/* Ticket Vintage — imágenes turquesa del boarding pass (copiadas de index.html por pass_from_index.py). */\n(function () { var A = ' + json.dumps({k: P[k] for k in want}) + '; for (var k in A) if (!PIMG[k]) PIMG[k] = A[k]; })();\n'
 open(os.path.join(D, 'pass-img.js'), 'w', encoding='utf-8').write(img)
 print('pass.js', len(head + code + tail), 'pass-img.js', len(img), want)
