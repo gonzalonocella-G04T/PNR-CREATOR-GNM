@@ -1587,7 +1587,8 @@ function pbStubRoute(J) {
   return { pts: pts, label: lbl, gap: pts.some(function (p) { return p.gap; }) };
 }
 var NV = { HEAD: '#1E7A70', HEADG: 'linear-gradient(90deg,#1A7066,#21857A)', BAR: 'background:#1E8587;background-image:linear-gradient(90deg,#1A7A7C,#27A2A4);', STUB: '#1F7D73', STUB2: '#1F7D73', SHEAD: '#1F7D73', BG: '#FBF8F2', BD: '#E6E0D1', GOLD: '#E8C66A', GOLD2: '#F5DEA0' };
-function navBg(o, grad) { return 'background-color:' + NV.HEAD + ';background-image:url(\'' + pimg('nav-pino.png', o) + '\')' + (grad ? ',' + NV.HEADG : '') + ';background-repeat:repeat' + (grad ? ',no-repeat' : '') + ';background-size:210px 72px' + (grad ? ',100% 100%' : '') + ';'; }
+function navBg(o, grad, sz) { return 'background-color:' + NV.HEAD + ';background-image:url(\'' + pimg('nav-pino.png', o) + '\')' + (grad ? ',' + NV.HEADG : '') + ';background-repeat:repeat' + (grad ? ',no-repeat' : '') + ';background-size:' + (sz || '210px 72px') + (grad ? ',100% 100%' : '') + ';'; }
+function navBars(h, o) { return h.split('bgcolor="#59B9BF" style="border-collapse:separate;background:#59B9BF;').join('bgcolor="' + NV.HEAD + '" style="border-collapse:separate;' + navBg(o, true, '150px 52px')); }
 function navEstH(J, it) {
   var n = J.reduce(function (a, j) { return a + j.segs.length; }, 0);
   return 30 + 34 + J.length * 52 + n * 112 + Math.max(0, n - J.length) * 44;
@@ -1600,7 +1601,7 @@ function pbNavLay(lay) {
 }
 function pbNavWrap(body, J, o, compact) {
   var R = pbStubRoute(J), W = 280, noHdr = o.hdr === false, noStub = o.stub === false, many = R.pts.length > 5;
-  body = pbHV(body).split('bgcolor="#59B9BF" style="border-collapse:separate;background:#59B9BF;').join('bgcolor="#1E8587" style="border-collapse:separate;' + NV.BAR);
+  body = navBars(pbHV(body), o);
   var H = o.navH || navEstH(J), avail = H - 36, tight = avail < 260; /* tight: un solo vuelo; ruta compacta y sin código de barras */
   if (tight) many = true;
   /* ruta: alto fijo según las ciudades */
@@ -1615,8 +1616,8 @@ function pbNavWrap(body, J, o, compact) {
   var FIX = 17 + (tight ? 1 : 2) + routeH + (tight ? 0 : 32), GAP0 = avail < 330 ? 8 : 12, ng = tight ? 2 : 4;
   var k = Math.max(0.55, Math.min(1, (avail - FIX - ng * GAP0) / 189));
   var left = avail - FIX - 189 * k - ng * GAP0, map = false;
-  if (left > 170) { map = true; ng = 5; left -= 92 + GAP0; }
-  var gap = Math.round(GAP0 + Math.max(0, Math.min(left / ng, 46)));
+  if (left > 150) { map = true; ng = 5; left -= 92 + GAP0; }
+  var gap = Math.round(GAP0 + Math.max(0, Math.min(left / ng, map ? 34 : 18))); /* bloques juntos y centrados: lo que sobra queda parejo arriba y abajo */
   var sp = function (h) { return '<div style="height:' + h + 'px;font-size:1px;line-height:' + h + 'px">&nbsp;</div>'; };
   var rule = '<table align="center" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin:0 auto"><tr><td width="220" height="1" bgcolor="' + NV.GOLD + '" style="width:220px;height:1px;background:' + NV.GOLD + ';font-size:1px;line-height:1px">&nbsp;</td></tr></table>';
   var fs = Math.round(31 * k), sw = Math.round(250 * k), sh = Math.round(114 * k);
