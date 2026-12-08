@@ -444,7 +444,7 @@
     var info = calcular();
     if (todo) {
       var c = $('paxs');
-      if (!ST.pax.length) c.innerHTML = '<div class="vacio"><b>Todavía no hay pasajeros.</b><br>Cargá la foto o el PDF del pasaporte, o pegá los datos en texto.<br><button type="button" class="s agregar" data-add tabindex="-1">+ Cargar un pasajero a mano</button></div>';
+      if (!ST.pax.length) c.innerHTML = '<div class="vacio"><b>Todavía no hay pasajeros.</b><br>Los vas a ver acá al cargar un documento o leer los datos.</div>';
       else {
         var orden = ULT.orden.map(function (x) { return x.p.id; }), multi = ST.grupos.length > 1;
         c.innerHTML = ST.grupos.map(function (g) {
@@ -455,9 +455,11 @@
       }
       firmaCartas = firma();
       $('npax').textContent = ST.pax.length ? '(' + ST.pax.length + ')' : '';
+      $('ir-revision').hidden = $('ir-comandos').hidden = !ST.pax.length;
     }
     ST.pax.forEach(function (p) { meta(p, info); });
     renderOut();
+    mostrarLimpieza();
     if (todo && ultimo) { var a = document.querySelector('.pax[data-id="' + ultimo + '"]'); if (a) { a.classList.add('marca'); setTimeout(function () { a.classList.remove('marca'); }, 1300); } ultimo = null; }
   }
   var tRender = null;
@@ -680,13 +682,13 @@
   // Confirmación en la misma página (los cuadros confirm() no funcionan en todos los navegadores embebidos)
   $('limpiar').addEventListener('click', function () {
     var b = this;
-    if ((ST.pax.length || $('txt').value) && !b.dataset.ok) {
+    if ((ST.pax.length || $('txt').value || $('pnrTxt').value || $('cola').children.length) && !b.dataset.ok) {
       b.dataset.ok = '1'; b.textContent = '¿Borrar todo? Tocá de nuevo';
       clearTimeout(b._t); b._t = setTimeout(function () { delete b.dataset.ok; b.textContent = 'Limpiar todo'; }, 3500);
       return;
     }
     clearTimeout(b._t); delete b.dataset.ok; b.textContent = 'Limpiar todo';
-    ST.pax = []; ST.hechos = {}; ST.cargados = {}; ST.grupos = [{ id: gid++, loc: '', ida: '', vuelta: '', estado: 'nueva', pnr: false }]; $('txt').value = ''; $('cola').innerHTML = ''; LIENZOS = {}; render(true); toast('Se borraron los pasajeros');
+    ST.pax = []; ST.hechos = {}; ST.cargados = {}; ST.grupos = [{ id: gid++, loc: '', ida: '', vuelta: '', estado: 'nueva', pnr: false }]; $('txt').value = ''; $('pnrTxt').value = ''; $('cola').innerHTML = ''; LIENZOS = {}; render(true); toast('Se borraron los pasajeros');
   });
 
   // ---------- archivos ----------
@@ -700,7 +702,7 @@
   function itemCola(nombre) {
     var li = document.createElement('li');
     li.innerHTML = '<span class="spin"></span><span class="nom">' + esc(nombre) + '</span><span class="est">En espera…</span>';
-    $('cola').appendChild(li);
+    $('cola').appendChild(li); mostrarLimpieza();
     return {
       li: li, estado: function (t) { li.querySelector('.est').textContent = t; },
       fin: function (cls, t, extra) { li.className = cls; var sp = li.querySelector('.spin'); if (sp) sp.remove(); li.querySelectorAll('button').forEach(function (b) { b.remove(); }); li.querySelector('.est').textContent = t; if (extra) li.appendChild(extra); }
@@ -861,13 +863,17 @@
   $('txt').addEventListener('drop', function (e) {
     if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); e.stopPropagation(); procesarDatos(e.dataTransfer.files); }
   });
-  $('elegir').addEventListener('click', function (e) { e.stopPropagation(); $('file').click(); });
   $('drop').addEventListener('click', function () { $('file').click(); });
-  $('drop').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
+  ['txt', 'pnrTxt'].forEach(function (id) {
+    $(id).addEventListener('input', mostrarLimpieza);
+  });
+  function mostrarLimpieza() {
+    $('limpiar').hidden = !(ST.pax.length || $('txt').value.trim() || $('pnrTxt').value.trim() || $('cola').children.length);
+  }
   $('file').addEventListener('change', function () { procesar(this.files); this.value = ''; });
   ['dragenter', 'dragover'].forEach(function (t) { $('drop').addEventListener(t, function (e) { e.preventDefault(); $('drop').classList.add('sobre'); }); });
   ['dragleave', 'drop'].forEach(function (t) { $('drop').addEventListener(t, function () { $('drop').classList.remove('sobre'); }); });
-  $('drop').addEventListener('drop', function (e) { e.preventDefault(); procesar(e.dataTransfer.files); });
+  $('drop').addEventListener('drop', function (e) { e.preventDefault(); e.stopPropagation(); procesar(e.dataTransfer.files); });
   window.addEventListener('dragover', function (e) { e.preventDefault(); });
   window.addEventListener('drop', function (e) { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) procesar(e.dataTransfer.files); });
   // Pegar en cualquier parte de la página: si es la foto de un pasaporte o cédula se lee la zona MRZ;
@@ -937,7 +943,7 @@
 
   // ---------- opciones ----------
   function sincOpc() {
-    document.querySelectorAll('#gds button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-g') === ST.gds); });
+    document.querySelectorAll('#gds button').forEach(function (b) { var elegido = b.getAttribute('data-g') === ST.gds; b.classList.toggle('on', elegido); b.setAttribute('aria-pressed', elegido ? 'true' : 'false'); });
     $('docsComp').checked = !!ST.docsComp; $('titF').value = ST.titF; $('codpais').value = ST.codpais;
   }
   $('gds').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.gds = b.getAttribute('data-g'); guardarConf(); sincOpc(); render(true); });

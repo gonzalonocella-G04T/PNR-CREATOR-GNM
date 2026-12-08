@@ -1,61 +1,80 @@
 <header class="top">
   <img src="datapax-fav/favicon-48.png?v=1" alt="" width="34" height="34" class="logo">
   <h1>DataPax</h1>
-  <span class="hint" style="margin:0">Pasaporte, cédula o texto → nombres, DOCS, FOID y contactos para el GDS</span>
+  <span class="hint" style="margin:0">Del documento a los comandos del GDS</span>
   <span class="hint ver">versión __VERSION__</span>
   <a href="index.html" class="volver">← Volver a Tu Itinerario</a>
 </header>
 <div class="wrap">
-  <aside class="panel">
-    <label>GDS</label>
-    <div class="seg" id="gds" role="group" aria-label="GDS"><button type="button" data-g="A" class="on">Amadeus</button><button type="button" data-g="S">Sabre</button></div>
+  <aside class="panel carga" id="cargar-data" aria-labelledby="carga-titulo">
+    <div class="paso" aria-hidden="true">01 · CARGAR</div>
+    <h2 id="carga-titulo" class="paso-titulo">Cargá los pasajeros</h2>
+    <p class="hint paso-ayuda">Elegí cómo querés empezar.</p>
 
-    <label for="file">Pasaporte o cédula <i>(foto, captura o PDF; uno o varios)</i></label>
-    <div id="drop" class="drop" tabindex="0" role="button" aria-label="Cargar archivos del pasaporte o la cédula">
-      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#148D7E" stroke-width="1.6" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="9" cy="9" r="2.2"/><path d="M13 8h4M13 11h3M7 15.5h10M7 18h10" stroke-dasharray="1.2 1.2"/></svg>
-      <b>Arrastrá los archivos acá</b>
-      <span>o <button type="button" id="elegir" class="lnk">elegilos de la computadora</button><br>También podés pegar una captura con Ctrl+V: del documento o con los datos escritos</span>
-      <input type="file" id="file" accept="image/*,.pdf,application/pdf" multiple hidden>
-    </div>
-    <p class="hint priv"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Se lee en este navegador: las imágenes no se suben a ningún lado.</p>
-    <p class="hint">Del pasaporte se lee la franja de abajo con los <code>&lt;&lt;&lt;</code>; de la cédula, el dorso.</p>
-    <ul id="cola" class="cola"></ul>
+    <button id="drop" class="drop carga-accion" type="button">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M13 8h4M13 11h4M7 15.5h10M7 18h10"/></svg>
+      <span class="accion-texto"><b>Cargar foto o PDF del documento</b><small>Pasaporte o cédula · Uno o varios archivos</small></span>
+    </button>
+    <input type="file" id="file" accept="image/*,.pdf,application/pdf" multiple hidden>
 
-    <label for="txt">…o pegá los datos <i>(texto, captura o PDF)</i></label>
-    <textarea id="txt" placeholder="Mail, WhatsApp o planilla de Excel. También una captura o un PDF con los datos escritos (Ctrl+V o arrastrar). Ejemplo ficticio:&#10;Nombre: Lucas Martín Pérez Ejemplo&#10;Fecha de nacimiento: 05/11/1988&#10;Pasaporte: ZZ123456 · Vto.: 12/05/2030&#10;Mail: … · Cel: 098 000 000"></textarea>
-    <div class="btns">
-      <button type="button" class="p" id="leer">Leer texto</button>
-      <button type="button" class="s" id="txtArch" title="Elegir una captura, foto o PDF con los datos escritos">Subir PDF o imagen</button>
-      <button type="button" class="s" id="txtPegar" title="Pegar la captura o el texto que copiaste">Pegar captura</button>
-      <input type="file" id="fileTxt" accept="image/*,.pdf,application/pdf" multiple hidden>
-      <button type="button" class="s" id="manual" tabindex="-1">+ Pasajero a mano</button>
-      <button type="button" class="s clr" id="limpiar">Limpiar todo</button>
-    </div>
-
-    <label for="pnrTxt">Reservas <i>(opcional: pegá el PNR)</i></label>
-    <textarea id="pnrTxt" class="pnr" placeholder="RT de Amadeus o *A de Sabre, de una o varias reservas. Se toman los números de pasajero (P1, P2…), los infantes con su adulto y las fechas de ida y vuelta."></textarea>
-    <div class="btns">
-      <button type="button" class="p" id="leerPnr">Leer PNR</button>
-      <span class="hint" style="margin:0">Separa los pasajeros por reserva y calcula edades y vencimientos con la fecha del viaje.</span>
-    </div>
-
-    <details class="opc" id="opc">
-      <summary>Opciones</summary>
-      <label class="chk"><input type="checkbox" id="docsComp"><span>DOCS con los datos del documento <i>(APIS completo: número, país y vencimiento)</i></span></label>
-      <div class="r2">
-        <div hidden><label for="titF">Título de mujer adulta</label><select id="titF"><option value="MRS">MRS</option><option value="MS">MS</option></select></div>
-        <div><label for="codpais">Código de país del celular</label><input type="text" id="codpais" value="598" inputmode="numeric" maxlength="4"></div>
+    <details class="carga-texto" id="carga-texto">
+      <summary class="carga-accion">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 3h6v4H9zM8 12h8m-8 4h8"/></svg>
+        <span class="accion-texto"><b>Pegar datos</b><small>WhatsApp, mail o Excel</small></span>
+      </summary>
+      <div class="carga-texto-cuerpo">
+        <label for="txt">Datos de los pasajeros</label>
+        <textarea id="txt" placeholder="Ejemplo ficticio:&#10;Apellido: Pérez Ejemplo&#10;Nombre: Ana&#10;Fecha de nacimiento: 05/11/1988&#10;Pasaporte: ZZ123456"></textarea>
+        <div class="btns">
+          <button type="button" class="p" id="leer">Leer datos</button>
+          <button type="button" class="s" id="txtPegar" title="Pegar la captura o el texto que copiaste">Pegar del portapapeles</button>
+          <button type="button" class="s" id="txtArch">Subir captura o PDF con datos escritos</button>
+          <input type="file" id="fileTxt" accept="image/*,.pdf,application/pdf" multiple hidden>
+        </div>
       </div>
     </details>
+
+    <div class="carga-secundarias">
+      <button type="button" class="lnk" id="manual">Cargar a mano</button>
+      <button type="button" class="lnk clr" id="limpiar" hidden>Limpiar todo</button>
+    </div>
+    <details class="opc carga-ayuda">
+      <summary>Qué foto sirve y cómo se lee</summary>
+      <p class="hint">Pasaporte: la franja de abajo con los <code>&lt;&lt;&lt;</code>. Cédula: el dorso. También podés arrastrar archivos o pegar una captura.</p>
+    </details>
+    <p class="hint priv"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Los documentos se leen en este navegador.</p>
+    <ul id="cola" class="cola" aria-label="Estado de los archivos"></ul>
+    <a class="salto-paso" id="ir-revision" href="#revisar-data" hidden>Revisar pasajeros ↓</a>
   </aside>
 
   <main class="main">
-    <section class="paxcol">
-      <div class="colh"><h2>Pasajeros <span id="npax" class="cnt"></span></h2></div>
-      <div id="paxs"><div class="vacio" id="vacio"><b>Todavía no hay pasajeros.</b><br>Cargá la foto o el PDF del pasaporte, o pegá los datos en texto.</div></div>
+    <section class="paxcol" id="revisar-data" aria-labelledby="revision-titulo">
+      <div class="paso" aria-hidden="true">02 · REVISAR</div>
+      <div class="colh"><h2 class="paso-titulo" id="revision-titulo">Revisá los pasajeros <span id="npax" class="cnt"></span></h2></div>
+      <details class="opc reserva-opc" id="reserva-opc">
+        <summary>Vincular a una reserva <span>(opcional)</span></summary>
+        <label for="pnrTxt">Texto de la reserva (PNR)</label>
+        <textarea id="pnrTxt" class="pnr" placeholder="Pegá el RT de Amadeus o el *A de Sabre. Podés pegar más de una reserva."></textarea>
+        <div class="btns"><button type="button" class="p" id="leerPnr">Leer reserva</button></div>
+        <p class="hint">Usa la numeración de la reserva y sus fechas para calcular edades y vencimientos.</p>
+      </details>
+      <div id="paxs"><div class="vacio" id="vacio"><b>Todavía no hay pasajeros.</b><br>Los vas a ver acá al cargar un documento o leer los datos.</div></div>
+      <a class="salto-paso" id="ir-comandos" href="#comandos-data" hidden>Ir a comandos ↓</a>
     </section>
-    <section class="outcol">
-      <div class="colh"><h2 id="outT">Comandos para Amadeus</h2></div>
+    <section class="outcol" id="comandos-data" aria-labelledby="outT">
+      <div class="paso" aria-hidden="true">03 · COPIAR</div>
+      <div class="colh"><h2 class="paso-titulo" id="outT">Comandos para Amadeus</h2></div>
+      <div class="comandos-opciones">
+        <div class="seg" id="gds" role="group" aria-label="Sistema de reservas"><button type="button" data-g="A" class="on" aria-pressed="true">Amadeus</button><button type="button" data-g="S" aria-pressed="false">Sabre</button></div>
+        <details class="opc" id="opc">
+          <summary>Opciones de los comandos</summary>
+          <label class="chk"><input type="checkbox" id="docsComp"><span>DOCS con los datos del documento <i>(APIS completo: número, país y vencimiento)</i></span></label>
+          <div class="r2">
+            <div hidden><label for="titF">Título de mujer adulta</label><select id="titF"><option value="MRS">MRS</option><option value="MS">MS</option></select></div>
+            <div><label for="codpais">Código de país del celular</label><input type="text" id="codpais" value="598" inputmode="numeric" maxlength="4"></div>
+          </div>
+        </details>
+      </div>
       <div id="out" class="out"><p class="hint">Los comandos aparecen acá a medida que cargás pasajeros.</p></div>
     </section>
   </main>
