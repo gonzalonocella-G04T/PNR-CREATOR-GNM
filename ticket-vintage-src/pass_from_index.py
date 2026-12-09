@@ -7,7 +7,7 @@ D = os.path.dirname(os.path.abspath(__file__))
 s = open(os.path.join(D, '..', 'index.html'), encoding='utf-8').read()
 L = s.split('\n')
 start = [i for i, l in enumerate(L) if 'Tu Itinerario by Hiperviajes · versión tabla única' in l][0]
-ORDER = ['F', 'IMG_V', 'srcLogo', 'pimg', 'isWide', 'logoAt', 'apNick', 'PAX_ROWS', 'paxGrid', 'opName', 'csNote', 'viaText', 'viaNote', 'jLabel', 'totLabel',
+ORDER = ['F', 'IMG_V', 'srcLogo', 'pimg', 'isWide', 'logoAt', 'apNick', 'PAX_ROWS', 'paxGrid', 'opName', 'csNote', 'viaCity', 'viaNote', 'jLabel', 'totLabel',
          'PB_CITY', 'HVC', 'HVHEAD', 'pbHV', 'PB', 'pbLab', 'pbSep', 'pbImg', 'pbIcoRow', 'pbOff', 'pbLay', 'pbWho',
          'pbNote', 'pbTot', 'pbStubRoute', 'NV', 'navBg', 'navBars', 'navEstH', 'navMeasure', 'pbNavLay', 'pbNavWrap', 'NT', 'pbNavTVBar', 'pbNavTVWrap', 'pbStubWrap', 'pbBigDate', 'passA', 'passB', 'passC', 'passHTML']
 defs = {}
