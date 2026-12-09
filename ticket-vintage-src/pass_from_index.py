@@ -7,7 +7,7 @@ D = os.path.dirname(os.path.abspath(__file__))
 s = open(os.path.join(D, '..', 'index.html'), encoding='utf-8').read()
 L = s.split('\n')
 start = [i for i, l in enumerate(L) if 'Tu Itinerario by Hiperviajes · versión tabla única' in l][0]
-ORDER = ['F', 'IMG_V', 'srcLogo', 'pimg', 'isWide', 'logoAt', 'apNick', 'PAX_ROWS', 'paxGrid', 'opName', 'csNote', 'jLabel', 'totLabel',
+ORDER = ['F', 'IMG_V', 'srcLogo', 'pimg', 'isWide', 'logoAt', 'apNick', 'PAX_ROWS', 'paxGrid', 'opName', 'csNote', 'viaText', 'viaNote', 'jLabel', 'totLabel',
          'PB_CITY', 'HVC', 'HVHEAD', 'pbHV', 'PB', 'pbLab', 'pbSep', 'pbImg', 'pbIcoRow', 'pbOff', 'pbLay', 'pbWho',
          'pbNote', 'pbTot', 'pbStubRoute', 'NV', 'navBg', 'navBars', 'navEstH', 'navMeasure', 'pbNavLay', 'pbNavWrap', 'NT', 'pbNavTVBar', 'pbNavTVWrap', 'pbStubWrap', 'pbBigDate', 'passA', 'passB', 'passC', 'passHTML']
 defs = {}
@@ -39,7 +39,7 @@ rep('function pbWho(it) {', 'function pbWho(it) {\n  if (it.whoHTML) return it.w
 rep('  if (pax.length || it.advisor) {', '  if (pax.length || it.advisor || it.whoHTML) {')
 # 2) franja con cabina, equipaje y asientos debajo de cada vuelo
 rep("+ dur + '</td></tr></table>';", "+ dur + '</td></tr>' + pbExtra(s, o, 9) + '</table>';")
-rep("HV.fmtDur(s.dur) + '</b>') + '</td></tr>';", "HV.fmtDur(s.dur) + '</b>') + '</td></tr>' + pbExtra(s, o, 9, k < j.segs.length - 1);")
+rep("HV.fmtDur(s.dur) + '</b>') + viaNote(s, 11) + '</td></tr>';", "HV.fmtDur(s.dur) + '</b>') + viaNote(s, 11) + '</td></tr>' + pbExtra(s, o, 9, k < j.segs.length - 1);")
 rep("+ info + '</td></tr></table>' +", "+ info + '</td></tr>' + pbExtra(s, o, 11) + '</table>' +")
 # 3) saludo y respaldo al pie del cuerpo
 rep("  var nseg = J.reduce(", "  body += pbFoot(o);\n  var nseg = J.reduce(")
