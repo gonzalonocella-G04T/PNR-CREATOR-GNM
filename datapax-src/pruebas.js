@@ -105,5 +105,12 @@ eq('PNR Sabre: números 1.1/2.1/2.2 e infante con su adulto', [sb.loc, sb.gds, s
 eq('detectar PNR', [PNR.detectar(rtA), PNR.detectar('Juan Perez 05/03/1980 pasaporte C1234567')], [true, false]);
 var gS2 = CMD.generar([{ id: 1, apellidos: 'PEREZ', nombres: 'JUAN', sexo: 'M', nac: { y: 1980, m: 3, d: 5 }, numManual: '2.1' }, { id: 2, apellidos: 'PEREZ', nombres: 'TOMAS', sexo: 'M', nac: { y: 2020, m: 12, d: 1 }, numManual: '2.2' }], { gds: 'S', fechaViaje: new Date(2027, 2, 15) });
 eq('Sabre con números del PNR', gS2.secciones.docs.map(function (l) { return l.t; }), ['3DOCS/DB/05MAR80/M/PEREZ/JUAN-2.1', '3DOCS/DB/01DEC20/M/PEREZ/TOMAS-2.2', '3CHLD/01DEC20-2.2']);
+// Nombre y apellido por contenido (caso real: planilla Apellido | Nombre pegada sin encabezado)
+var inv = TEXTO.parse('CORTI\tESTELA\tC904062\t04/10/1964\t314697\nRODRIGUEZ PEREIRA MELLO\tJORGE\tD233919\t31/12/1961\t314697').pasajeros;
+eq('planilla Apellido|Nombre sin encabezado', inv.map(function (p) { return p.apellidos + '/' + p.nombres; }), ['CORTI/ESTELA', 'RODRIGUEZ PEREIRA MELLO/JORGE']);
+function sep(t, o, e) { var r = TEXTO.separar(t, o, e); return r.apellidos + '/' + r.nombres + (r.dudoso ? ' ?' : ''); }
+eq('separar por contenido', ['Estela Corti', 'CORTI ESTELA', 'Juan Pablo Perez Garcia', 'PEREZ GARCIA JUAN PABLO', 'Maria de los Angeles Rodriguez', 'Juan de los Santos', 'Ana Maria Gonzalez Da Silva', 'Lucia Franco', 'Franco Lucia'].map(function (t) { return sep(t, 'NA'); }),
+  ['CORTI/ESTELA', 'CORTI/ESTELA', 'PEREZ GARCIA/JUAN PABLO', 'PEREZ GARCIA/JUAN PABLO', 'RODRIGUEZ/MARIA DE LOS ANGELES', 'DE LOS SANTOS/JUAN', 'GONZALEZ DA SILVA/ANA MARIA', 'FRANCO/LUCIA', 'FRANCO/LUCIA']);
+eq('palabras ambiguas quedan para revisar', [sep('Martin Leon', 'NA'), sep('Juan Martin Perez', 'NA'), sep('JORGE RODRIGUEZ', 'AN', true)], ['LEON/MARTIN ?', 'MARTIN PEREZ/JUAN ?', 'RODRIGUEZ/JORGE ?']);
 console.log(fallas ? '\n' + fallas + ' pruebas fallaron' : '\nTodo bien');
 process.exit(fallas ? 1 : 0);

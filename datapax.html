@@ -258,7 +258,7 @@ button.drop.carga-accion .accion-texto b,button.drop.carga-accion small{color:#f
   <img src="datapax-fav/favicon-48.png?v=1" alt="" width="34" height="34" class="logo">
   <h1>DataPax</h1>
   <span class="hint" style="margin:0">Del documento a los comandos del GDS</span>
-  <span class="hint ver">versión 08/12 10:30</span>
+  <span class="hint ver">versión 15/12 17:39</span>
   <a href="index.html" class="volver">← Volver a Tu Itinerario</a>
 </header>
 <div class="wrap">
@@ -1061,8 +1061,45 @@ var TEXTO = (function () {
   var STOP = { CLIENTE: 1, CLIENTA: 1, PASAJERA: 1, SENOR: 1, SENORA: 1, FAMILIA: 1, VIAJE: 1, VIAJERO: 1, VIAJEROS: 1, QUE: 1, COMO: 1, ESTE: 1, ESTA: 1, ESTOS: 1, ESTAS: 1, UN: 1, UNA: 1, AL: 1, LO: 1, ME: 1, NOS: 1, SE: 1, SI: 1, NO: 1, YA: 1, AHI: 1, ACA: 1, AQUI: 1, NECESITO: 1, NECESITA: 1, FAVOR: 1, EMITIR: 1, COTIZAR: 1, ENVIAR: 1, MANDO: 1, ENVIO: 1, PASAJE: 1, PASAJES: 1, BOLETO: 1, BOLETOS: 1, NOMBRE: 1, NOMBRES: 1, APELLIDO: 1, APELLIDOS: 1, PASAPORTE: 1, CEDULA: 1, DOCUMENTO: 1, CORREO: 1, MAIL: 1, TELEFONO: 1, CELULAR: 1, ABAJO: 1, SIGUIENTE: 1, SIGUIENTES: 1, HOLA: 1, BUENAS: 1, BUENOS: 1, BUEN: 1, DIA: 1, DIAS: 1, TARDES: 1, NOCHES: 1, DATOS: 1, DATO: 1, SALUDOS: 1, GRACIAS: 1, SR: 1, SRA: 1, SRTA: 1, MR: 1, MRS: 1, MS: 1, MISS: 1, MSTR: 1, ADULTO: 1, MENOR: 1, NINO: 1, NINA: 1, INFANTE: 1, BEBE: 1, VIAJA: 1, VIAJAN: 1, VUELO: 1, VUELOS: 1, RESERVA: 1, PASAJEROS: 1, ADJUNTO: 1, ENVIO: 1, ABRAZO: 1, ATTE: 1, ATENTAMENTE: 1, CORDIALES: 1, URUGUAY: 1, ARGENTINA: 1, MONTEVIDEO: 1, ESPOSA: 1, ESPOSO: 1, HIJO: 1, HIJA: 1, HIJOS: 1, MAMA: 1, PAPA: 1, Y: 1, E: 1, CON: 1, PARA: 1, POR: 1, EL: 1, LA: 1, LOS: 1, LAS: 1, DE: 1, DEL: 1, MI: 1, SU: 1, TE: 1, LE: 1, PASO: 1, SON: 1, ES: 1 };
   var PART = { DE: 1, DEL: 1, LA: 1, LAS: 1, LOS: 1, DA: 1, DAS: 1, DO: 1, DOS: 1, DI: 1, VAN: 1, VON: 1, DER: 1, DEN: 1, MC: 1, MAC: 1, SAN: 1, SANTA: 1 };
 
-  // Separa "nombres apellidos" escritos de corrido. orden: 'NA' (nombre primero) o 'AN' (apellido primero)
-  function separar(texto, orden) {
+  // Apellidos frecuentes (Uruguay y la región). Junto con los nombres de pila, sirven para reconocer
+  // qué palabras son apellido. Las que figuran en las dos listas (MARTIN, LEON, ROMAN…) no deciden solas.
+  var AP = {};
+  ('ACOSTA AGUERRE AGUIRRE ALMEIDA ALONSO ALVAREZ ALVES ALVEZ ARAUJO ARBELO ARIAS AYALA BAEZ BALBI BALSA BARBOSA BARBOZA BARCELO BARRETO BARRIOS ' +
+   'BAUTISTA BENITEZ BENTANCOR BERMUDEZ BERRUTI BETANCOR BIANCHI BLANCO BONILLA BORDA BORGES BOTTA BRITO BRITOS BRUNO BUSTAMANTE CABALLERO CABRERA ' +
+   'CALVO CAMACHO CAMPOS CANEPA CARABALLO CARBALLO CARDOSO CARDOZO CARRASCO CARRERA CARVALHO CASAS CASTELLANOS CASTILLO CASTRO CEBALLOS CEDRES CHAVEZ ' +
+   'CLEMENTE CORBO CORREA CORTES CORTI COSTA COUTO CRUZ CUADRO CUELLO CURBELO DALMAO DAVILA DELGADO DEMARCO DIAZ DOMINGO DOMINGUEZ DUARTE DUTRA ' +
+   'ECHEVERRIA ESCOBAR ESPINOSA ESPINOZA ESTEBAN ESTEVEZ ETCHEVERRY FAGUNDEZ FALCON FALERO FARIAS FERNANDES FERNANDEZ FERRARI FERREIRA FERRER FERRO ' +
+   'FIGUEREDO FIGUEROA FLORES FONTES FRAGA FRANCO FREITAS FUENTES GADEA GALEANO GALLO GALVAN GAMARRA GARAT GARCIA GARRIDO GASPAR GERMAN GIL GIMENEZ ' +
+   'GODOY GOMES GOMEZ GONCALVES GONZALEZ GORDILLO GOYENECHE GRECO GUEDES GUERRA GUILLEN GUTIERREZ HERNANDES HERNANDEZ HERRERA IBARRA IGLESIAS ' +
+   'IRIGOYEN ISRAEL JIMENEZ LABORDE LACUESTA LAMAS LAPORTA LARRANAGA LARRE LARROSA LEAL LEMOS LEON LIMA LOPEZ LORENZO LUJAN LUNA MACHADO MACIEL ' +
+   'MAGALLANES MALDONADO MARCOS MARQUEZ MARTIN MARTINEZ MARTINO MARTINS MARTIRENA MATTOS MAZZEI MEDEIROS MEDINA MELLO MELO MENDEZ MENENDEZ MESA ' +
+   'MESSINA MIRANDA MOLINA MOLINARI MONTANO MONTEIRO MONTERO MONTES MORA MORAES MORALES MOREIRA MORENO MUNIZ MUNOZ MUSSO NAVARRETE NAVARRO NIEVES ' +
+   'NOGUEIRA NOVO NUNES NUNEZ OCAMPO OLIVEIRA OLIVERA OLIVERI ORMAECHEA ORTEGA ORTIZ OTERO OVIEDO PACHECO PAIVA PALACIOS PALLARES PAREDES PARODI ' +
+   'PASCUAL PEDROZO PEIRANO PENA PERALTA PERDOMO PEREDA PEREIRA PEREYRA PEREZ PIEDRA PINEIRO PINTO PINTOS PIQUINELA PIRES PIREZ PIRIZ PIZZORNO ' +
+   'PORLEY PORTO POSE PRADO PRIETO QUEIROLO QUINTANA QUINTEROS QUIROGA RAMA RAMIREZ RAMOS RAVERA RECOBA REGUEIRO REY REYES RIBEIRO RICCI RIJO ' +
+   'RIOS RIVAS RIVERA RIVERO ROCHA RODRIGUEZ ROJAS ROLDAN ROMAN ROMERO ROSA ROSAS ROSSI RUIZ RUSSO SALAS SALAZAR SALDANA SALINAS SALVADOR ' +
+   'SANCHEZ SANGUINETTI SANTANA SANTOS SAPELLI SARAVIA SCAGLIA SCARONE SCASSO SEGOVIA SENA SEOANE SERRANO SIERRA SILVA SILVEIRA SIMON SORIA SOSA ' +
+   'SOTO SOUSA SOUZA SUAREZ TABAREZ TECHERA TEJERA TOLEDO TOMAS TORENA TORRES TROCHE TRUCCO TRUJILLO UMPIERREZ URIARTE URRUTIA VALDES VALDEZ ' +
+   'VALENTE VALENZUELA VALLE VARELA VARGAS VAZ VAZQUEZ VEGA VELAZQUEZ VELEZ VERA VERGARA VICENTE VIDAL VIERA VIGNOLO VILLAGRAN VILLALBA VILLAR ' +
+   'ZAMORA ZAPATA ZEBALLOS ZUBIRIA ZUNINO').split(' ').forEach(function (a) { if (a) AP[a] = 1; });
+  // N: nombre de pila · A: apellido · ?: puede ser cualquiera de los dos · x: palabra que no está en ninguna lista
+  function claseNA(unidad) {
+    var n = !!NP[unidad.cab], a = !!AP[unidad.cab];
+    if (unidad.part && !n) return 'A';              // "DE LOS SANTOS", "DA SILVA"… (pero "DE LOS ANGELES" es nombre)
+    if (n && a) return '?';
+    return n ? 'N' : (a ? 'A' : 'x');
+  }
+  function puntoNA(c, comoNombre) {
+    if (c === 'N') return comoNombre ? 1 : -1.5;
+    if (c === 'A') return comoNombre ? -1.5 : 1;
+    if (c === 'x') return comoNombre ? -0.4 : 0.4;   // una palabra desconocida es más probable que sea apellido
+    return 0;
+  }
+
+  // Separa nombres y apellidos escritos de corrido, mirando QUÉ palabras son y no sólo en qué orden vienen.
+  // orden: 'NA' (nombre primero) o 'AN' (apellido primero) es sólo una pista; si el contenido es claro, manda el contenido.
+  // explicito: la pista viene de una etiqueta ("Apellidos y nombres"); si el contenido la contradice, se marca para revisar.
+  function separar(texto, orden, explicito) {
     var orig = String(texto).trim().split(/\s+/).filter(Boolean);
     var w = orig.map(function (x) { return limpiaNombre(x); }).filter(Boolean);
     if (!w.length) return null;
@@ -1078,28 +1115,44 @@ var TEXTO = (function () {
       orig.forEach(function (x, k) { (caps[k] ? a : n).push(w[k]); });
       return { apellidos: a.join(' '), nombres: n.join(' '), dudoso: false };
     }
+    // columnas: lo separado por tabulación (planilla), 2+ espacios, | o ; nunca se mezcla
+    var col = [];
+    String(texto).trim().split(/\t+|\s{2,}|\s*[|;]\s*/).forEach(function (c, ci) {
+      c.split(/\s+/).forEach(function (x) { if (limpiaNombre(x)) col.push(ci); });
+    });
+    if (col.length !== w.length) col = w.map(function () { return 0; });
     // unidades: las partículas (de, del, da, van…) van con la palabra siguiente
     var u = [];
     for (var k = 0; k < w.length; k++) {
-      if (PART[w[k]] && k < w.length - 1) { var j = k, g = []; while (j < w.length - 1 && PART[w[j]]) g.push(w[j++]); g.push(w[j]); u.push({ t: g.join(' '), cab: w[j] }); k = j; }
-      else u.push({ t: w[k], cab: w[k] });
+      if (PART[w[k]] && k < w.length - 1) { var j = k, g = []; while (j < w.length - 1 && PART[w[j]]) g.push(w[j++]); g.push(w[j]); u.push({ t: g.join(' '), cab: w[j], col: col[j], part: true }); k = j; }
+      else u.push({ t: w[k], cab: w[k], col: col[k], part: false });
     }
     if (u.length === 1) return { apellidos: u[0].t, nombres: '', dudoso: true };
-    var esN = u.map(function (x) { return !!NP[x.cab]; });
-    var g2;
-    if (orden === 'AN') {
-      g2 = 0; for (var r = u.length - 1; r > 0 && esN[r]; r--) g2++;
-      if (!g2) g2 = u.length >= 4 ? 2 : 1;
-      return { apellidos: u.slice(0, u.length - g2).map(t).join(' '), nombres: u.slice(u.length - g2).map(t).join(' '), dudoso: !esN[u.length - 1] || u.length > 2 };
-    }
-    g2 = 0; while (g2 < u.length - 1 && esN[g2]) g2++;
-    if (u.length === 2) g2 = 1;
-    else if (u.length === 3) g2 = esN[1] ? 2 : 1;
-    else if (!g2 || (g2 === 1 && u.length === 4)) g2 = 2;
-    if (g2 > u.length - 1) g2 = u.length - 1;
-    var dud = u.length > 2 || !esN[0];
-    return { apellidos: u.slice(g2).map(t).join(' '), nombres: u.slice(0, g2).map(t).join(' '), dudoso: dud };
-    function t(x) { return x.t; }
+    var cl = u.map(claseNA);
+    var hayCols = u.some(function (x) { return x.col !== u[0].col; });
+    var nPrevio = u.length >= 4 ? 2 : 1;   // sin otra información: 1 nombre, o 2 si hay 4 palabras o más
+    var opciones = [];
+    ['NA', 'AN'].forEach(function (o) {
+      for (var c = 1; c < u.length; c++) {
+        if (hayCols && u[c - 1].col === u[c].col) continue;   // el corte sólo puede caer entre columnas
+        var esNom = function (i) { return o === 'NA' ? i < c : i >= c; }, s = 0, contra = false, desconocidoNom = false;
+        for (var i = 0; i < u.length; i++) {
+          s += puntoNA(cl[i], esNom(i));
+          if ((cl[i] === 'N' && !esNom(i)) || (cl[i] === 'A' && esNom(i))) contra = true;
+          if (esNom(i) && (cl[i] === 'x' || cl[i] === '?')) desconocidoNom = true;
+        }
+        var nNom = o === 'NA' ? c : u.length - c;
+        if (o === (orden || 'NA')) s += 0.25;
+        if (nNom === nPrevio) s += 0.1;
+        opciones.push({ o: o, c: c, s: s, contra: contra, desc: desconocidoNom });
+      }
+    });
+    opciones.sort(function (x, y) { return y.s - x.s; });
+    var b = opciones[0], seg = opciones[1];
+    var dud = b.contra || b.desc || !seg || b.s - seg.s < 1 || (explicito && b.o !== orden);
+    var nom = [], ape = [];
+    u.forEach(function (x, i) { ((b.o === 'NA' ? i < b.c : i >= b.c) ? nom : ape).push(x.t); });
+    return { apellidos: ape.join(' '), nombres: nom.join(' '), dudoso: !!dud, orden: b.o };
   }
 
   // ---------- un bloque = un pasajero ----------
@@ -1126,7 +1179,7 @@ var TEXTO = (function () {
       h.vi = vi; h.vf = fin; h.v = txt.slice(vi, fin).trim(); h.V = T.slice(vi, fin).trim();
       marcar(h.i, h.f);
     });
-    var orden = 'NA';
+    var orden = 'NA', ordenExpl = false;
     hits.forEach(function (h) {
       var V = h.V, v = h.v;
       if (!V) return;
@@ -1135,7 +1188,7 @@ var TEXTO = (function () {
       else if (h.t === 'completo' || h.t === 'completoAN') {
         var val = v.split(/\s{2,}|\t|[|;]| - /)[0].replace(/\b(?:sr|sra|srta|mr|mrs|ms)\b\.?/ig, '').replace(/^\s*\d+\s*/, '');
         var m = val.match(/[\p{L}'’\-\/, ]+/u);
-        if (m && m[0].trim().split(/\s+/).length >= 1) { p.completo = m[0].trim(); orden = h.t === 'completoAN' ? 'AN' : 'NA'; marcar(h.vi, h.vi + val.length); }
+        if (m && m[0].trim().split(/\s+/).length >= 1) { p.completo = m[0].trim(); orden = h.t === 'completoAN' ? 'AN' : 'NA'; ordenExpl = h.t === 'completoAN'; marcar(h.vi, h.vi + val.length); }
       }
       else if (h.t === 'nac' || h.t === 'venc' || h.t === 'emi') {
         var fs = fechas(V, h.t === 'nac' ? 'nac' : 'venc');
@@ -1242,7 +1295,7 @@ var TEXTO = (function () {
     if (p.nombres && !p.apellidos && !p.completo && p.nombres.split(' ').length >= 2) { p.completo = p.nombres; p.nombres = ''; }
     // ---- armado ----
     if (p.completo && !(p.apellidos && p.nombres)) {
-      var s = separar(p.completo, orden);
+      var s = separar(p.completo, orden, ordenExpl);
       if (s) {
         if (!p.apellidos) p.apellidos = s.apellidos;
         if (!p.nombres) p.nombres = s.nombres;
