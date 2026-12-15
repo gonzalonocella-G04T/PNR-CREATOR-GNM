@@ -961,6 +961,147 @@ function parseSPRK(raw) {
 }
 function sampleSPRK() { return "Reservado - Air\n    Clase  EstadoConex. Tarifa\n\nju. 01abr.27\n08:19 - 13:54\nMVD - PTYCM 369A\n \n7h 35m7M9HKY1CM1\n\nju. 01abr.27\n15:32 - 19:39\nPTY - MIACM 240A\n \n3h 07m738HK 1CM1\n\nlu. 12abr.27\n02:52 - 04:50\nMIA - PTYCM 660A\n \n2h 58m738HKY2CM1\n\nlu. 12abr.27\n06:02 - 15:14\nPTY - MVDCM 630A\n \n7h 12m7M9HK 2CM1"; }
 
+/* ---- Vuelos con bloqueo / chárter (planillas de Google): "10ene  Sale de Montevideo 07:29 llega a Recife 12:35  JA - 866" ---- */
+var BLQ_MON = { ene: 1, jan: 1, feb: 2, mar: 3, abr: 4, apr: 4, may: 5, jun: 6, jul: 7, ago: 8, aug: 8, sep: 9, set: 9, oct: 10, nov: 11, dic: 12, dec: 12 };
+var BLQ_ALIAS = { 'RIO': 'RIO', 'RIO DE JANEIRO': 'RIO', 'SAO PAULO': 'SAO', 'SAN PABLO': 'SAO', 'BUENOS AIRES': 'BUE', 'BAHIA': 'SSA', 'SALVADOR': 'SSA', 'SALVADOR DE BAHIA': 'SSA', 'FLORIPA': 'FLN', 'FLORIANOPOLIS': 'FLN', 'PUNTA DEL ESTE': 'PDP', 'MACEIO': 'MCZ', 'PORTO SEGURO': 'BPS', 'PUNTA CANA': 'PUJ', 'CANCUN': 'CUN', 'SANTIAGO': 'SCL', 'SANTIAGO DE CHILE': 'SCL', 'PANAMA': 'PTY', 'CIUDAD DE PANAMA': 'PTY', 'LA HABANA': 'HAV', 'HABANA': 'HAV', 'MIAMI': 'MIA', 'MADRID': 'MAD', 'NATAL': 'NAT', 'RECIFE': 'REC', 'FORTALEZA': 'FOR', 'JOAO PESSOA': 'JPA', 'ARUBA': 'AUA', 'CURAZAO': 'CUR', 'CURACAO': 'CUR', 'SAN ANDRES': 'ADZ', 'CARTAGENA': 'CTG', 'BARILOCHE': 'BRC', 'IGUAZU': 'IGR', 'FOZ DO IGUACU': 'IGU' };
+var BLQ_CITY = null;
+function blqKey(s) { return String(s).toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function blqCity(name) {
+  var m = /\(\s*([A-Za-z]{3})\s*\)/.exec(name);
+  if (m && HV.AP[m[1].toUpperCase()]) return m[1].toUpperCase();
+  var raw = String(name).replace(/\(.*?\)/g, '').trim();
+  if (/^[A-Z]{3}$/.test(raw) && HV.AP[raw]) return raw;
+  var k = blqKey(raw);
+  if (BLQ_ALIAS[k] && HV.AP[BLQ_ALIAS[k]]) return BLQ_ALIAS[k];
+  if (!BLQ_CITY) {
+    BLQ_CITY = {};
+    Object.keys(HV.AP).forEach(function (c) { /* la lista propia va primero; la ciudad con "Todos los aeropuertos" gana */
+      var a = HV.AP[c], ck = blqKey(a.c);
+      if (!ck) return;
+      if (!BLQ_CITY[ck] || /^Todos/.test(a.n || '')) BLQ_CITY[ck] = c;
+    });
+  }
+  return BLQ_CITY[k] || '';
+}
+var BLQ_SEG = /\bsale\s+de\s+(.+?)\s+(?:a\s+las\s+)?(\d{1,2})\s*[:.;,h]\s*(\d{2})\s*(?:h(?:s|rs)?\.?)?\s+(?:y\s+)?llega\s+(?:a\s+)?(.+?)\s+(?:a\s+las\s+)?(\d{1,2})\s*[:.;,h]\s*(\d{2})\b(?:\s*(?:h(?:s|rs)?\.?))?(\s*\(?\s*\+\s*1\s*\)?)?/i;
+function isBLQ(t) { return /\bsale\s+de\b[\s\S]*?\bllega\s+(?:a\s+)?\S/i.test(t) && /\d{1,2}\s*[:.]\s*\d{2}/.test(t); }
+function blqDate(l) {
+  var m = /(?:^|[^0-9A-Za-z])(\d{1,2})\s*(?:de\s+)?[-\/.]?\s*([A-Za-z]{3})[a-záéíóú]*\.?(?:\s*(?:de\s+)?[-\/.]?\s*(\d{2,4}))?(?![0-9:])/i.exec(l);
+  while (m && !BLQ_MON[m[2].toLowerCase()]) { var r = l.slice(m.index + m[0].length); l = r; m = /(?:^|[^0-9A-Za-z])(\d{1,2})\s*(?:de\s+)?[-\/.]?\s*([A-Za-z]{3})[a-záéíóú]*\.?(?:\s*(?:de\s+)?[-\/.]?\s*(\d{2,4}))?(?![0-9:])/i.exec(l); }
+  if (m) return { d: +m[1], m: BLQ_MON[m[2].toLowerCase()], y: m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : 0 };
+  m = /(?:^|[^0-9])(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?![0-9])/.exec(l);
+  if (m && +m[2] >= 1 && +m[2] <= 12) return { d: +m[1], m: +m[2], y: m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : 0 };
+  return null;
+}
+function parseBLQ(raw, opt) {
+  opt = opt || {};
+  var L = String(raw || '').replace(/\r/g, '').replace(/ /g, ' ').replace(/[–—]/g, '-').split('\n');
+  var res = { segs: [], pax: [], warn: [], format: 'Bloqueo' };
+  var today = opt.today || U.todayObj(), prev = null, alName = '';
+  L.forEach(function (line) {
+    var l = line.replace(/\t/g, '  ').trim();
+    if (!l) return;
+    var sm = BLQ_SEG.exec(l);
+    if (!sm) { if (/^[A-Za-zÁÉÍÓÚÑáéíóúñ .&'-]{3,}$/.test(l) && !/sale|llega/i.test(l)) alName = l.trim(); return; }
+    var before = l.slice(0, sm.index), after = l.slice(sm.index + sm[0].length);
+    var dt = blqDate(before) || blqDate(after);
+    var fm = /\b([A-Z][A-Z0-9]|[0-9][A-Z])\s*-?\s*(\d{1,4})\b/.exec(after.toUpperCase()) || /\b([A-Z][A-Z0-9]|[0-9][A-Z])\s*-\s*(\d{1,4})\b/.exec(before.toUpperCase());
+    var from = blqCity(sm[1]), to = blqCity(sm[4]);
+    var label = (fm ? fm[1] + ' ' + (+fm[2]) : 'del ' + (dt ? dt.d + '/' + dt.m : '?'));
+    if (!dt) { res.warn.push('No se encontró la fecha del vuelo ' + label + ' (' + sm[1].trim() + ' → ' + sm[4].trim() + ').'); return; }
+    if (!fm) { res.warn.push('No se encontró el número de vuelo del ' + dt.d + '/' + dt.m + ' (' + sm[1].trim() + ' → ' + sm[4].trim() + '). Escribilo como "JA - 866".'); return; }
+    if (!from || !to) { res.warn.push('No se reconoció la ciudad "' + (!from ? sm[1] : sm[4]).trim() + '" del vuelo ' + label + '. Escribí el código del aeropuerto entre paréntesis, por ejemplo "Recife (REC)".'); return; }
+    var y = dt.y;
+    if (!y) { /* sin año: la próxima fecha posible, y nunca antes que el vuelo anterior */
+      y = today.y;
+      if (U.dayNum({ y: y, m: dt.m, d: dt.d }) < U.dayNum(today) - 45) y++;
+      if (prev && U.dayNum({ y: y, m: dt.m, d: dt.d }) < U.dayNum(prev)) y++;
+    }
+    var d0 = { y: y, m: dt.m, d: dt.d };
+    var dep = U.p2(+sm[2]) + ':' + sm[3], arr = U.p2(+sm[5]) + ':' + sm[6];
+    var plus = sm[7] ? 1 : (arr < dep ? 1 : 0);
+    prev = d0;
+    res.segs.push({ al: fm[1], fn: String(+fm[2]), cls: '', from: from, to: to, dep: dep, arr: arr, date: U.isoOf(d0), arrDate: U.isoOf(U.addDays(d0, plus)), opName: '', opCode: '', cs: false, eq: '', status: 'HK' });
+  });
+  return res;
+}
+function sampleBLQ() { return "JETSMART\n\t10ene\tSale de Montevideo 07:29 llega a Recife 12:35\tJA - 866\n\t17ene\tSale de Recife 13:45 llega a Montevideo 19:15\tJA - 865"; }
+
+/* capturas (de la planilla de bloqueos o de cualquier pantalla): se leen en el navegador con el modelo de español de vendor/ocr */
+var OCR_W = null, OCR_P = null, OCR_PROG = null;
+function ocrScript(src) { return new Promise(function (ok, mal) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { mal(new Error('No se pudo cargar ' + src)); }; document.head.appendChild(s); }); }
+function ocrUrl(p) { return new URL(p, location.href).href; }
+function ocrMotor(aviso) {
+  if (OCR_W) return Promise.resolve(OCR_W);
+  if (!OCR_P) OCR_P = (async function () {
+    aviso('Preparando el lector (sólo la primera vez)…');
+    if (typeof Tesseract === 'undefined') await ocrScript(ocrUrl('vendor/ocr/tesseract.min.js'));
+    if (typeof SPA_MODELO === 'undefined') await ocrScript(ocrUrl('vendor/ocr/lang/spa-modelo.js'));
+    var b = atob(SPA_MODELO), datos = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) datos[i] = b.charCodeAt(i);
+    var w = await Tesseract.createWorker([{ code: 'spa', data: datos }], 1, {
+      workerPath: ocrUrl('vendor/ocr/worker.min.js'), corePath: ocrUrl('vendor/ocr').replace(/\/$/, ''), cacheMethod: 'none', workerBlobURL: false,
+      logger: function (m) { if (OCR_PROG && m && m.status === 'recognizing text') OCR_PROG(m.progress); }
+    });
+    await w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1', user_defined_dpi: '300' });
+    OCR_W = w; return w;
+  })().catch(function (e) { OCR_P = null; throw e; });
+  return OCR_P;
+}
+function ocrCanvas(img) { /* se agranda y se pasa a blanco y negro: la planilla tiene fondo celeste y letra chica */
+  var esc = Math.max(1, Math.min(4, 2400 / Math.max(img.width, img.height)));
+  var c = document.createElement('canvas'); c.width = Math.round(img.width * esc); c.height = Math.round(img.height * esc);
+  var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height);
+  var id = g.getImageData(0, 0, c.width, c.height), d = id.data, n = d.length / 4, sum = 0, i, v;
+  for (i = 0; i < d.length; i += 4) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  var mean = sum / n, dark = mean < 110, th = dark ? mean + (255 - mean) * 0.45 : mean * 0.6;
+  for (i = 0; i < d.length; i += 4) {
+    v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    v = dark ? (v > th ? 0 : 255) : (v < th ? 0 : 255);
+    d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+  }
+  g.putImageData(id, 0, 0); return c;
+}
+function ocrFix(txt) { /* errores típicos de lectura: 1 leído como i/l/|, 0 como O */
+  var D = function (s) { return s.replace(/[iIl|!]/g, '1').replace(/[oO]/g, '0'); };
+  return String(txt).split('\n').map(function (l) {
+    l = l.replace(/(^|[\s|])([0-9iIl|!oO]{1,2})(?=\s*(?:ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)[a-z]*\b)/gi, function (_, a, b) { return /\d/.test(b) || b.length === 2 ? a + D(b) : _; });
+    l = l.replace(/\b([0-9oOiIl|]{1,2})\s*[:;]\s*([0-9oOiIl|]{2})\b/g, function (_, a, b) { return D(a) + ':' + D(b); });
+    l = l.replace(/\b([A-Z0-9]{2})\s*[-—–]\s*([0-9oOiIl|]{2,4})\b/g, function (_, a, b) { return a + ' - ' + D(b); });
+    return l.replace(/[ \t]{3,}/g, '   ').replace(/[ \t]+$/, '');
+  }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+function blqImgRead(file) {
+  var msg = $('ocrMsg'), aviso = function (s) { msg.hidden = false; msg.textContent = s; };
+  if (!file || !/^image\//.test(file.type || '')) { toast('Elegí una imagen (captura de pantalla).'); return; }
+  var urlImg = URL.createObjectURL(file), img = new Image();
+  img.onload = async function () {
+    try {
+      var c = ocrCanvas(img); URL.revokeObjectURL(urlImg);
+      var w = await ocrMotor(aviso);
+      OCR_PROG = function (p) { aviso('Leyendo la captura… ' + Math.round(p * 100) + ' %'); };
+      var r = await w.recognize(c); OCR_PROG = null;
+      var txt = ocrFix(r.data.text || '');
+      if (!txt) { aviso('No se pudo leer texto en la captura.'); return; }
+      $('pnr').value = txt; updatePreview(); saveDraft();
+      aviso('Captura leída. Revisá los vuelos: el texto quedó en el recuadro y se puede corregir.');
+    } catch (e) { OCR_PROG = null; aviso('No se pudo leer la captura (' + (e && e.message || e) + ').'); }
+  };
+  img.onerror = function () { aviso('No se pudo abrir la imagen.'); };
+  img.src = urlImg;
+}
+function blqImgSetup() {
+  $('ocrBtn').onclick = function () { $('ocrFile').value = ''; $('ocrFile').click(); };
+  $('ocrFile').onchange = function () { if (this.files && this.files[0]) blqImgRead(this.files[0]); };
+  document.addEventListener('paste', function (ev) {
+    var it = ev.clipboardData && ev.clipboardData.items; if (!it) return;
+    if ((ev.clipboardData.getData('text/plain') || '').trim()) return; /* Excel o Sheets copian texto y además una imagen: vale el texto */
+    for (var i = 0; i < it.length; i++) if (it[i].kind === 'file' && /^image\//.test(it[i].type)) {
+      ev.preventDefault(); blqImgRead(it[i].getAsFile()); return;
+    }
+  });
+}
+
 /* ---- tabla ---- */
 function dayLabel(n) { return (n > 0 ? '+' : '−') + Math.abs(n) + (Math.abs(n) === 1 ? ' día' : ' días'); }
 function dateCell(o, firstYear) {
@@ -1800,7 +1941,7 @@ function saveDraft() {
   lsSet('hv2_advisor', $('adv').value);
 }
 function currentIt() {
-  var raw = $('pnr').value, r = isGWC(raw) ? parseGWC(raw) : (isSPRK(raw) ? parseSPRK(raw) : HV.parsePNR(raw));
+  var raw = $('pnr').value, r = isBLQ(raw) ? parseBLQ(raw) : (isGWC(raw) ? parseGWC(raw) : (isSPRK(raw) ? parseSPRK(raw) : HV.parsePNR(raw)));
   var pax = $('pax').value.split(/\n|;/).map(function (x) { return x.trim(); }).filter(Boolean);
   if (!pax.length) pax = r.pax;
   return { segs: r.segs, pax: pax, advisor: $('adv').value.trim(), bag: '', tzo: state.tzo, format: r.format, warn: r.warn, totals: r.totals || null };
@@ -1809,7 +1950,7 @@ function updatePreview() {
   var it = currentIt(), calc = calcOf(it), pv = $('preview'), d = '';
   $('sampleNote').hidden = $('pnr').value !== state.sample;
   if (!it.segs.length) {
-    d = !$('pnr').value.trim() ? '' : '<div class="dg dg-warn">No se detectaron vuelos. Pegá el PNR completo tal como sale de Amadeus (RT / *R) o Sabre (*R), o el itinerario copiado de la pantalla de GWC o SPRK.</div>';
+    d = !$('pnr').value.trim() ? '' : '<div class="dg dg-warn">No se detectaron vuelos. Pegá el PNR completo tal como sale de Amadeus (RT / *R) o Sabre (*R), el itinerario copiado de la pantalla de GWC o SPRK, o las filas de vuelos con bloqueo de la planilla (texto o captura).</div>';
     pv.innerHTML = '<div class="empty"><h2>Acá aparece la tabla</h2><p>Pegá un PNR o itinerario en el recuadro de arriba, o probá con uno de los ejemplos. Se arma una tabla única con fecha, aerolínea, vuelo, horarios, duración y tránsito.</p></div>';
   } else {
     d = '<div class="dg dg-ok"><b>' + it.segs.length + (it.segs.length === 1 ? ' vuelo detectado' : ' vuelos detectados') + '</b> · formato ' + esc(it.format) + '</div>';
@@ -1861,10 +2002,10 @@ function view() {
   state.tzo = dr.tzo || {};
   root.innerHTML = '<header class="top"><div class="top-in"><h1 class="ttl"><img src="' + HEAD + '" alt="Tu Itinerario by Hiperviajes" width="303" height="44"></h1><p class="tsub">Pegá el PNR y copiá la tabla para tu cotización.</p><a href="ticket-vintage.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid #C9ECE8;border-radius:999px;background:#FFFFFF;color:#1B6368;font-weight:600;font-size:13px;text-decoration:none;white-space:nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0C9581" stroke-width="2" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 5v14" stroke-dasharray="2 2"/></svg>Boleto para el pasajero<span style="color:#465F5C;font-weight:400">desde PDF ↗</span></a><a href="voucher.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid #C9ECE8;border-radius:999px;background:#FFFFFF;color:#1B6368;font-weight:600;font-size:13px;text-decoration:none;white-space:nowrap"><img src="vch-fav/favicon-32.png?v=1" alt="" width="18" height="18" style="border-radius:4px">Voucher de servicios<span style="color:#465F5C;font-weight:400">traslados y paseos ↗</span></a><a href="datapax.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid #C9ECE8;border-radius:999px;background:#FFFFFF;color:#1B6368;font-weight:600;font-size:13px;text-decoration:none;white-space:nowrap"><img src="datapax-fav/favicon-32.png?v=1" alt="" width="18" height="18" style="border-radius:4px">DataPax<span style="color:#465F5C;font-weight:400">pasaporte → GDS ↗</span></a></div></header>' +
     '<div class="wrap"><div class="app"><aside class="panel"><div class="pc1"><h2>Datos del itinerario</h2>' +
-    '<label for="pnr">PNR en texto plano <span class="opt">Amadeus, Sabre, GWC o SPRK</span></label>' +
+    '<label for="pnr">PNR en texto plano <span class="opt">Amadeus, Sabre, GWC, SPRK o vuelos con bloqueo</span></label>' +
     '<textarea id="pnr" rows="9" placeholder="Pegá acá los vuelos" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>' +
     '<p class="sample-note" id="sampleNote" hidden>Este es un PNR de ejemplo. Reemplazalo por el tuyo.</p>' +
-    '<div class="row"><button type="button" class="btn btn-ghost sm" id="ex1">Ejemplo Amadeus</button><button type="button" class="btn btn-ghost sm" id="ex2">Ejemplo Sabre</button><button type="button" class="btn btn-ghost sm" id="ex3">Ejemplo GWC</button><button type="button" class="btn btn-ghost sm" id="ex4">Ejemplo SPRK</button><button type="button" class="btn btn-ghost sm" id="clr">Limpiar</button></div></div>' +
+    '<div class="row"><button type="button" class="btn btn-ghost sm" id="ex1">Ejemplo Amadeus</button><button type="button" class="btn btn-ghost sm" id="ex2">Ejemplo Sabre</button><button type="button" class="btn btn-ghost sm" id="ex3">Ejemplo GWC</button><button type="button" class="btn btn-ghost sm" id="ex4">Ejemplo SPRK</button><button type="button" class="btn btn-ghost sm" id="ex5">Ejemplo bloqueo</button><button type="button" class="btn btn-ghost sm" id="clr">Limpiar</button></div><div class="row" style="align-items:center"><button type="button" class="btn btn-ghost sm" id="ocrBtn">Leer captura</button><input type="file" id="ocrFile" accept="image/*" hidden><span class="opt">o pegá la imagen con Ctrl+V (planilla de bloqueos)</span></div><p class="opt" id="ocrMsg" hidden aria-live="polite" style="margin:4px 0 0"></p></div>' +
     '<div class="pc2"><div id="diag" class="diag" aria-live="polite"></div><div id="tzbox"></div>' +
     '<label for="pax">Pasajero(s) <span class="opt">opcional · uno por línea</span></label><textarea id="pax" rows="2" placeholder="Si lo dejás vacío se usan los nombres del PNR"></textarea>' +
     '<label for="adv">Asesor de viajes / contacto <span class="opt">opcional</span></label><input id="adv" type="text" autocomplete="name" placeholder="Nombre del asesor">' +
@@ -1890,6 +2031,8 @@ function view() {
   $('pnr').addEventListener('focus', function () { if ($('pnr').value === state.sample) $('pnr').select(); });
   $('ex1').onclick = function () { state.sample = sampleAma(); $('pnr').value = state.sample; $('pax').value = ''; updatePreview(); saveDraft(); };
   $('ex4').onclick = function () { $('pnr').value = sampleSPRK(); $('pax').value = ''; updatePreview(); saveDraft(); };
+  $('ex5').onclick = function () { $('pnr').value = sampleBLQ(); $('pax').value = ''; updatePreview(); saveDraft(); };
+  blqImgSetup();
   $('ex3').onclick = function () { $('pnr').value = sampleGWC(); $('pax').value = ''; updatePreview(); saveDraft(); };
   $('ex2').onclick = function () { $('pnr').value = sampleSab(); $('pax').value = ''; updatePreview(); saveDraft(); };
   $('clr').onclick = function () { $('pnr').value = ''; $('pax').value = ''; state.tzo = {}; tzKey = ''; updatePreview(); saveDraft(); $('pnr').focus(); };
