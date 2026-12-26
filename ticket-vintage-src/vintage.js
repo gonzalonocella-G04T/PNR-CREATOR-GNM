@@ -21,7 +21,7 @@
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   /* diseño: 'vintage' (el de siempre), 'pass' (boarding pass como el de Tu Itinerario) o 'passnav' (boarding pass edición Fiestas); el navegador recuerda el último */
   var st = { r: null, file: '', sel: {}, mode: 'joint', dest: '', photos: [], err: '', lib: '', libData: {}, libErr: {}, bagOpt: '',
-    design: lsGet('tv_design') === 'pass' || lsGet('tv_design') === 'passnav' ? lsGet('tv_design') : 'vintage', bpHdr: lsGet('tv_bp_hdr') !== '0', bpStub: lsGet('tv_bp_stub') !== '0' };
+    design: lsGet('tv_design') === 'pass' ? 'pass' : 'vintage', /* 'passnav' (Fiestas) fuera de temporada: sin botón; para volver, reponer el botón en Diseño y aceptarlo acá */ bpHdr: lsGet('tv_bp_hdr') !== '0', bpStub: lsGet('tv_bp_stub') !== '0' };
   if (typeof APX !== 'undefined') { Object.keys(HV.AP).forEach(function (c) { HV.AP[c].cur = true; }); Object.keys(APX).forEach(function (tz) { APX[tz].split(';').forEach(function (e) { var p = e.split('|'); if (!HV.AP[p[0]]) HV.AP[p[0]] = { c: p[1], n: p[2] || '', tz: tz }; }); }); }
 
   function $(id) { return document.getElementById(id); }
@@ -354,7 +354,7 @@
   function reviewHTML() {
     var r = st.r, h = '', bp = st.design !== 'vintage', noBag = !st.bagOpt && !selPax().every(showBags);
     h += '<div class="rv-sec"><div class="rv-h">Documento leído</div><div class="rv-meta">' + esc(st.file) + ' · formato <b>' + esc(r.format) + '</b></div></div>';
-    h += '<div class="rv-sec"><div class="rv-h">Diseño</div><div class="seg-ctl" role="group"><button type="button" data-design="vintage"' + (bp ? '' : ' aria-pressed="true"') + '>Ticket Vintage</button><button type="button" data-design="pass"' + (st.design === 'pass' ? ' aria-pressed="true"' : '') + '>Boarding pass</button><button type="button" data-design="passnav"' + (st.design === 'passnav' ? ' aria-pressed="true"' : '') + '>Boarding pass Fiestas</button></div>' +
+    h += '<div class="rv-sec"><div class="rv-h">Diseño</div><div class="seg-ctl" role="group"><button type="button" data-design="vintage"' + (bp ? '' : ' aria-pressed="true"') + '>Ticket Vintage</button><button type="button" data-design="pass"' + (st.design === 'pass' ? ' aria-pressed="true"' : '') + '>Boarding pass</button></div>' +
       (bp ? '<label class="chk"><input type="checkbox" data-bp="hdr"' + (st.bpHdr ? ' checked' : '') + '> Encabezado «Tu Itinerario by Hiperviajes»</label><label class="chk"><input type="checkbox" data-bp="stub"' + (st.bpStub ? ' checked' : '') + '> Talón con código de barras y saludo</label>' : '') + '</div>';
     h += '<div class="rv-sec"><div class="rv-h">Reserva</div><label>Código de reserva<input data-f="gds" value="' + esc(r.gdsLoc || '') + '"></label>' +
       (r.airlineLocs.length ? '<div class="rv-meta">Localizador de aerolínea: ' + r.airlineLocs.map(function (a) { return esc((a.al || a.name) + ' ' + a.loc); }).join(' · ') + '</div>' : '') +
