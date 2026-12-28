@@ -671,7 +671,7 @@ function armarVoucher(txtServ,txtVuelos){
   if(!V.vuelos.length){V.vuelos=vuelosLibres(todo);}
   if(!dest&&V.vuelos.length){var vi=V.vuelos.filter(function(v){return v.to&&S.svs.some(function(x){return x.tipo==='in'&&x.f&&(v.arrD||v.d)===x.f.d&&(v.arrM||v.m)===x.f.m;});})[0]||V.vuelos.filter(function(v){return v.to;})[0];
     var dv=vi?ciudadPorCodigo(vi.to):null;if(dv){dest=dv;warns=warns.filter(function(w){return !/No reconoc[ií] el destino/.test(w);});}}
-  var usados=[];
+  var usados=[],usadosDir=[];
   if(!dest)warns.push('No reconocí el destino: elegilo manualmente o revisá el texto.');
   var codes=dest?dest.c:[];
   var items=[];
@@ -689,7 +689,7 @@ function armarVoucher(txtServ,txtVuelos){
     var k=s.kind==='privado'?'Privado':(s.kind==='regular'?'Regular':'');
     it.titulo=('Traslado '+k).trim()+(s.tipo==='tr'?(s.inter?' – Interhotel':''):' – '+(s.tipo==='in'?'IN':'OUT'));
     if(s.ready){it.from=s.from;it.to=s.to;if(s.det)it.det=s.det;}else{it.from=lugar(s.from,dest,S.hoteles);it.to=lugar(s.to,dest,S.hoteles);if(s.det)it.det=s.det;}
-    function vObj(w){usados.push(w);return {aero:w.aero,num:w.num,n:w.aero+' '+w.num,from:w.from,to:w.to,dep:w.dep,arr:w.arr||'',dir:s.tipo,libre:!!w.libre,sig:!!(w.arrD&&w.arrD!==w.d)};}
+    function vObj(w){usados.push(w);usadosDir.push(s.tipo);return {aero:w.aero,num:w.num,n:w.aero+' '+w.num,from:w.from,to:w.to,dep:w.dep,arr:w.arr||'',dir:s.tipo,libre:!!w.libre,sig:!!(w.arrD&&w.arrD!==w.d)};}
     if(s.vref&&!s.vueloL){var wr=V.vuelos.filter(function(v){return v.num===s.vref.num&&norm(v.aero)===norm(s.vref.aero);})[0]||{aero:s.vref.aero,num:s.vref.num,d:s.f&&s.f.d,m:s.f&&s.f.m,from:'',to:'',dep:'',arr:'',libre:true};
       var o=vObj(wr);if(!o.from&&!o.to){var apx=destinoPorTexto((s.tipo==='in'?it.from:it.to).replace(/^aeropuerto\s*/i,''))||dest,cx=apx&&apx.c&&apx.c[0];if(cx){if(s.tipo==='in')o.to=cx;else o.from=cx;}}
       it.vuelo=o;items.push(it);return;}
@@ -722,7 +722,9 @@ function armarVoucher(txtServ,txtVuelos){
   var dias={};items.forEach(function(x){if(x.f){var k=iso(x.f);dias[k]=dias[k]||{};dias[k][x.tipo]=1;}});
   function rk(x){var r=RK[x.tipo]==null?1:RK[x.tipo];if(x.tipo==='out'&&x.f&&dias[iso(x.f)].in)r=-1;return r;} // cambio de ciudad: primero el OUT, después el IN
   items.sort(function(a,b){return (a.f?iso(a.f):0)-(b.f?iso(b.f):0)||((a.ord!=null&&b.ord!=null)?a.ord-b.ord:0)||(rk(a)-rk(b))||(hr(a)-hr(b))||(a._i-b._i);});
-  V.vuelos.forEach(function(v){if(usados.indexOf(v)<0&&!usados.some(function(u){return u.num===v.num&&u.aero===v.aero&&u.d===v.d;}))warns.push('El vuelo '+v.aero+' '+v.num+' del '+v.d+'/'+v.m+' no quedó asociado a ningún traslado.');});
+  // Tramo de conexión: llega al aeropuerto donde sale el vuelo del IN, o sale de donde llega el vuelo del OUT, con hasta un día de diferencia. No lleva traslado, así que no se avisa.
+  function esEscala(v){return !!v.from&&usados.some(function(u,k){if(!u.from||!u.d||!v.d)return false;var y=v.y||u.y||2000,dif=Math.abs(Date.UTC(y,v.m-1,v.d)-Date.UTC(u.y||y,u.m-1,u.d));if(dif>864e5)return false;return (usadosDir[k]==='in'&&v.to===u.from)||(usadosDir[k]==='out'&&v.from===u.to);});}
+  V.vuelos.forEach(function(v){if(usados.indexOf(v)<0&&!esEscala(v)&&!usados.some(function(u){return u.num===v.num&&u.aero===v.aero&&u.d===v.d;}))warns.push('El vuelo '+v.aero+' '+v.num+' del '+v.d+'/'+v.m+' no quedó asociado a ningún traslado.');});
   // pasajeros
   var pax=V.pax.length?V.pax:(S.paxLista.length?S.paxLista:(S.paxTxt?[S.paxTxt]:[]));
   if(S.paxN&&pax.length>1&&pax.length!==S.paxN)warns.push('La solicitud dice x'+S.paxN+' pero hay '+pax.length+' nombre(s) en el PNR/solicitud.');

@@ -46,7 +46,18 @@ assert.equal(cadena.avisos.filter(a => /sin fecha/.test(a)).length, 2);
 const par = salida('Traslado IN 22/04/2027 desde Aeropuerto Cancún hasta Hotel Ejemplo\nTransfer OUT 24/04/27 desde Hotel Ejemplo hasta Aeropuerto Cancún');
 assert.deepEqual(par.items, [ida, vuelta]);
 assert.deepEqual(par.avisos, []);
-console.log('12 casos del voucher: OK');
+const pnr = (l) => l.map((x, i) => '  ' + (i + 2) + '  ' + x).join('\n');
+const conEscala = salida('Traslado IN 22/04/2027 desde Aeropuerto Cancún hasta Hotel Ejemplo\nTransfer OUT 29/04/2027 desde Hotel Ejemplo hasta Aeropuerto Cancún\n' + pnr([
+  'CM 701 Y 22APR 4 MVDPTY HK2  0245 0735',
+  'CM 330 Y 22APR 4 PTYCUN HK2  0920 1100',
+  'CM 331 Y 29APR 4 CUNPTY HK2  1240 1530',
+  'CM 700 Y 29APR 4 PTYMVD HK2  1610 0050+1']));
+assert.deepEqual(conEscala.avisos.filter(a => /no quedó asociado/.test(a)), [], 'las escalas no generan aviso');
+const sinTraslado = salida('Traslado IN 22/04/2027 desde Aeropuerto Cancún hasta Hotel Ejemplo\n' + pnr([
+  'CM 330 Y 22APR 4 PTYCUN HK2  0920 1100',
+  'CM 331 Y 29APR 4 CUNPTY HK2  1240 1530']));
+assert.deepEqual(sinTraslado.avisos.filter(a => /no quedó asociado/.test(a)), ['El vuelo CM 331 del 29/4 no quedó asociado a ningún traslado.'], 'un vuelo sin traslado sigue avisando');
+console.log('14 casos del voucher: OK');
 
 const problemas = (v) => Array.from(ctx.problemasExportacion(v));
 const normal = {titulo:'Traslado', f:{d:22,m:4,y:2027}};
