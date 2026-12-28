@@ -486,7 +486,7 @@ button:disabled{opacity:.45;cursor:default}
 .c-hv .itm .ed{border:0;background:none;color:var(--sky)}
 .c-hv .clr{border:1px solid #BDECF8;border-radius:999px;background:#fff;color:#b3261e}
 .c-hv .clr:hover{background:#fdf1f0;border-color:#f0c9c5}
-</style></head><body><header class="top"><h1>Voucher de servicios</h1><span class="hint" style="margin:0">Traslados y excursiones + vuelos → voucher listo para el pasajero</span><span class="hint" style="margin:0 0 0 auto;font-size:11px">versión 28/12 15:56</span><a href="index.html" style="margin-left:16px">← Volver a Tu Itinerario</a></header>
+</style></head><body><header class="top"><h1>Voucher de servicios</h1><span class="hint" style="margin:0">Traslados y excursiones + vuelos → voucher listo para el pasajero</span><span class="hint" style="margin:0 0 0 auto;font-size:11px">versión 28/12 16:01</span><a href="index.html" style="margin-left:16px">← Volver a Tu Itinerario</a></header>
 <div class="wrap"><aside class="panel">
 <div class="srvh"><label for="serv">Solicitud / confirmación de servicios (con los vuelos)</label><button type="button" id="clr" class="clr" title="Borra el texto, los servicios cargados a mano, pasajeros, observaciones y el voucher">Limpiar</button></div>
 <textarea id="serv" placeholder="Traslado regular in + out El Calafate&#10;Nombre Apellido x2&#10;Llegada: Aeropuerto … - Hotel …  dd/mm/aaaa&#10;Salida: Hotel … - Aeropuerto …  dd/mm/aaaa&#10;&#10;Excursión … dd/mm/aaaa&#10;&#10;Vuelos: líneas del PNR o “22/02 MVD-RIO 17:45 H2 1815”"></textarea>
@@ -554,7 +554,7 @@ var HVC={"_nota":"Colores de la versión celeste Hiperviajes: cada verde del vou
 /* Parser de solicitud de servicios + líneas de vuelo Amadeus. Sin dependencias de DOM. */
 var MESES=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
 var MESES_EN=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
-var SMALL={de:1,del:1,la:1,las:1,los:1,el:1,al:1,y:1,en:1,a:1,e:1,con:1,por:1,para:1,'+':1};
+var SMALL={do:1,dos:1,das:1,de:1,del:1,la:1,las:1,los:1,el:1,al:1,y:1,en:1,a:1,e:1,con:1,por:1,para:1,'+':1};
 function norm(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\s+/g,' ').trim();}
 function titleCase(s){
   return String(s).toLowerCase().replace(/\s+/g,' ').trim().split(' ').map(function(w,i){
@@ -652,6 +652,8 @@ function ciudadPorCodigo(code){
   if(!r)FOTOS.forEach(function(f){if(!r&&f.a.some(function(a){return norm(a).indexOf(C)===0;}))r=f;});
   return r;
 }
+// El aeropuerto lleva el nombre de su ciudad (REC → Recife), no el del destino que lo usa (Porto de Galinhas).
+function aptNombre(code,c){return (typeof APTC!=='undefined'&&APTC[code])||nombreDestino(c);}
 function sumarDias(f,n){var d=new Date(Date.UTC(f.y,f.m-1,f.d+n));return {d:d.getUTCDate(),m:d.getUTCMonth()+1,y:d.getUTCFullYear()};}
 function esTabla(txt){return txt.split(/\r?\n/).filter(function(l){return /^\s*\d{1,2}\/\d{1,2}\/\d{2,4}\s+\S/.test(l);}).length>=2;}
 function parseTabla(txt,kindDef){
@@ -916,6 +918,7 @@ function ciudadLibre(t,ctx){ // "Arraial", "Rio", "Copacabana"... con desempate 
   return ciudadPorCodigo(T.length===3?T:'')||null;
 }
 function nombresSueltos(rawL){ // bloque de nombres debajo de "4 ADT" / "Pasajeros:"
+  rawL=rawL.map(function(l){var t=String(l||'').split(/\t+/).map(function(x){return x.trim();}).filter(Boolean);return t.length===2&&!/\d/.test(l)?t[1]+' '+t[0]:l;}); // "APELLIDO<TAB>NOMBRE" de una planilla
   var EDAD=/\s*\((?:\s*\d{1,2}\s*(?:a[nñ]os?|yrs?|y\.?o\.?)?|chd|inf|adt|menor|ni[nñ][oa]|beb[eé])[^)]*\)\s*$/i;
   var out=[],i,j,EXC=/\b(vuelo|vuelos|fecha|horario|hotel|traslado|transfer|aeropuerto|llegada|salida|numero|contacto|solicitar|quer[ií]a|gracias|saludos|hola|buen[oa]s?)\b/i;
   for(i=0;i<rawL.length;i++){
@@ -973,6 +976,8 @@ function rutaSinFecha(l){ // "Aeropuerto Recife - Hotel Grand Oca Maragogi - Aer
   var t=l.slice(pre?pre[0].length:0).trim();
   var ps=t.split(/\s+[-–>]+\s+|\s*\/\s*|\s*→\s*/).map(function(x){return x.replace(/^(?:desde|hasta|al?|de|del)\s+/i,'').replace(/[\s.,;:]+$/,'').trim();}).filter(Boolean);
   if(ps.length<2||ps.length>6||!ps.every(function(x){return x.length<=70&&/[A-Za-zÁÉÍÓÚÑáéíóúñ]{3}/.test(x);}))return null;
+  // "Traslado IN/OUT Aeropuerto / Recanto do Lobo": IN al hotel y OUT de vuelta al aeropuerto
+  if(pre&&pre[1]&&ps.length===2&&RE_AERO.test(ps[0])!==RE_AERO.test(ps[1])){var ae=RE_AERO.test(ps[0])?ps[0]:ps[1],ho=ae===ps[0]?ps[1]:ps[0];return [ae,ho,ae];}
   if(ps.some(function(x){return RE_AERO.test(x);}))return ps;
   // "Traslado in/out Recife - Grand Oca Maragogi": el primero es la ciudad del aeropuerto
   if(pre&&pre[1]&&ps.length===2&&codsDe(ps[0]).length)return ['Aeropuerto '+ps[0],ps[1],'Aeropuerto '+ps[0]];
@@ -1050,7 +1055,7 @@ function parseServicios(txt,vPNR){
       inter.push({f:fy,hora:hh,de:cs[0]||'',a:cs[1]||''});return;}
     var mcad=l.match(/\b(traslados?|transfers?)\s+(privados?|regular(?:es)?|compartidos?)?\s*(?:de\s+)?(.+)$/i);
     // En una línea fechada, 22/04/2027 no es una cadena de tres lugares.
-    if(mcad&&!/\b\d{1,2}\/\d{1,2}\b/.test(l)){var pc=mcad[3].split(/\s*\/\s*/).map(function(x){return x.trim();}).filter(Boolean);
+    if(mcad&&!/\b\d{1,2}\/\d{1,2}\b/.test(l)){var pc=mcad[3].replace(/^(?:in\s*(?:\+|y|\/|-|e)\s*out)\b\s*[:\-–]?\s*/i,'').split(/\s*\/\s*/).map(function(x){return x.trim();}).filter(Boolean);
       if(pc.length>=3){kind=/privad/i.test(mcad[2]||'')?'privado':(/regular|compart/i.test(mcad[2]||'')?'regular':'');cadena=pc;return;}}
     if(!cadena&&!/^(llegada|salida|ida|regreso|arribo|in|out)\b/i.test(l)){var rs=rutaSinFecha(l);
       if(rs){cadena=rs;cadenaLibre=true;if(/privad/i.test(l))kind='privado';else if(/regular|compartid/i.test(l))kind='regular';return;}}
@@ -1152,8 +1157,8 @@ function parseServicios(txt,vPNR){
       if(aF&&!v1&&lleg.length){v1=lleg.shift();if(usC.indexOf(v1)<0)usC.push(v1);}
       if(!aF&&aT&&!v2&&sal.length){v2=sal.pop();if(usC.indexOf(v2)<0)usC.push(v2);}
       // el nombre del aeropuerto: si el texto ya nombra la ciudad (Recife) queda como está; si no, el de la ciudad del vuelo
-      if(v1){sv.f=fv(v1,true);sv.vueloL=v1;var c1=ciudadPorCodigo(v1.to),d1=destinoPorTexto(fr);if(c1&&(d1||!cF.length))sv.from='Aeropuerto '+nombreDestino(d1&&d1.c.indexOf(v1.to)>=0?d1:c1);if(!ord.length)addC(c1);}
-      else if(v2){sv.f=fv(v2);sv.vueloL=v2;var c2=ciudadPorCodigo(v2.from),d2=destinoPorTexto(to);if(c2&&(d2||!cT.length))sv.to='Aeropuerto '+nombreDestino(d2&&d2.c.indexOf(v2.from)>=0?d2:c2);}
+      if(v1){sv.f=fv(v1,true);sv.vueloL=v1;var c1=ciudadPorCodigo(v1.to),d1=destinoPorTexto(fr);if(c1&&(d1||!cF.length))sv.from='Aeropuerto '+(d1&&d1.c.indexOf(v1.to)>=0?nombreDestino(d1):aptNombre(v1.to,c1));if(!ord.length)addC(c1);}
+      else if(v2){sv.f=fv(v2);sv.vueloL=v2;var c2=ciudadPorCodigo(v2.from),d2=destinoPorTexto(to);if(c2&&(d2||!cT.length))sv.to='Aeropuerto '+(d2&&d2.c.indexOf(v2.from)>=0?nombreDestino(d2):aptNombre(v2.from,c2));}
       else if(!aF&&!aT&&ih.length){var x=ih.shift();sv.f=x.f;sv.inter=true;if(x.hora)sv.det=x.hora;}
       if(!sv.f)warns.push('Traslado '+fr+' → '+to+' sin fecha: completala en el voucher.');
       svs.push(sv);

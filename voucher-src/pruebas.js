@@ -57,7 +57,19 @@ const sinTraslado = salida('Traslado IN 22/04/2027 desde Aeropuerto Cancún hast
   'CM 330 Y 22APR 4 PTYCUN HK2  0920 1100',
   'CM 331 Y 29APR 4 CUNPTY HK2  1240 1530']));
 assert.deepEqual(sinTraslado.avisos.filter(a => /no quedó asociado/.test(a)), ['El vuelo CM 331 del 29/4 no quedó asociado a ningún traslado.'], 'un vuelo sin traslado sigue avisando');
-console.log('14 casos del voucher: OK');
+// Pedido de Gonzalo (28/12): IN/OUT de dos lugares, nombres "APELLIDO<TAB>NOMBRE" y vuelos en bloque vertical.
+const recife = ctx.armarVoucher(['traslado regular IN/OUT Aeropuerto / Recanto do Lobo', '', '4 Adultos', '',
+  'DA ROZA\tIVAN', 'SVIDOVSKY\tAVRIL', 'MOLINARI\tENZO', 'COSENTINO\tSOFIA', '',
+  'Vuelos de llegada', '', '13/01', 'MVD-REC', '12:35', 'JA 866', '',
+  'Vuelos de salida', '20/01', 'REC-MVD', '13:45', 'JA 865'].join('\n'), '');
+assert.deepEqual(Array.from(recife.items, i => [i.tipo, i.titulo, i.f.d + '/' + i.f.m, i.from, i.to, i.vuelo.n]), [
+  ['in', 'Traslado Regular – IN', '13/1', 'Aeropuerto Recife', 'Recanto do Lobo', 'JA 866'],
+  ['out', 'Traslado Regular – OUT', '20/1', 'Recanto do Lobo', 'Aeropuerto Recife', 'JA 865']]);
+assert.deepEqual(Array.from(recife.pax), ['Ivan Da Roza', 'Avril Svidovsky', 'Enzo Molinari', 'Sofia Cosentino']);
+assert.equal(recife.npax, 4);
+assert.equal(recife.destNombre, 'Porto de Galinhas');
+assert.deepEqual(Array.from(recife.warns), []);
+console.log('15 casos del voucher: OK');
 
 const problemas = (v) => Array.from(ctx.problemasExportacion(v));
 const normal = {titulo:'Traslado', f:{d:22,m:4,y:2027}};
